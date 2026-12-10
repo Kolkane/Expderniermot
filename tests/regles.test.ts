@@ -229,16 +229,6 @@ test("une hésitation est rattachée au message qui la suit, une seule fois", ()
   assert.ok(fil.includes("[triste] Hé."), "l'IA revoit ses propres humeurs");
 });
 
-test("l'histoire du drap n'est demandée qu'une fois, en deuxième moitié de débat", () => {
-  const p = enDebat();
-  for (const part of [0.1, 0.6, 0.7]) {
-    r.messageJoueur(p, "Non.", false, T0 + r.DUREE_DEBAT * part);
-    r.messageAdversaire(p, "Si.", T0 + r.DUREE_DEBAT * part + 10);
-  }
-  const avec = historique(p).map((m, i) => (String(m.content).includes("drap") ? i : -1)).filter((i) => i >= 0);
-  assert.equal(avec.length, 1);
-});
-
 test("l'humeur de Jacquot se lit, même en cours de route", () => {
   assert.deepEqual(lireHumeur("[fâché] Ah non !"), { humeur: "fache", texte: "Ah non !" });
   assert.deepEqual(lireHumeur("[fac"), { humeur: "neutre", texte: "" });

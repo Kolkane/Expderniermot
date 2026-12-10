@@ -34,7 +34,6 @@ const REPRISES: Replique[] = [
 ];
 
 const TROP_COURT: Replique = { humeur: "fache", dit: "C'est tout ? Défends-toi un peu, NOM." };
-const DRAP = "Tu sais, avant, quand je parlais trop, on posait un drap sur ma cage. Alors non, je ne vais pas me taire.";
 
 const COMPROMIS = /\b(mais|sauf|condition|si|sans|tout en|progressi\w*|exception\w*|reserve|limite\w*|plutot|seulement|en echange)\b/;
 
@@ -74,10 +73,7 @@ function choisir(p: Partie, maintenant: number): string {
   const score = (cles: string[]) => cles.filter((c) => recu.includes(c)).length;
   const reste = discours.arguments.filter((a) => !dit(a.texte)).sort((a, b) => score(b.cles) - score(a.cles));
   let fond = reste[0]?.texte ?? RELANCES[tour % RELANCES.length];
-  if (moment === "nuance") {
-    if (!dit(DRAP)) fond = DRAP;
-    else if (!dit(discours.concession)) fond = `${discours.concession} Mais un seul.`;
-  }
+  if (moment === "nuance" && !dit(discours.concession)) fond = `${discours.concession} Mais un seul.`;
   if (moment === "ouverture" && !dit(discours.terrain)) fond = discours.terrain;
 
   const citation = citer(dernier.texte);

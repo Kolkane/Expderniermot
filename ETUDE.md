@@ -29,7 +29,7 @@ Calcul à 80 % de puissance et 5 % de risque d'erreur. Il faut compter en plus l
 
 | Piège | Parade |
 | --- | --- |
-| L'IA est plus agaçante quand elle défend un bord : c'est elle qu'on mesure | Même plan de jeu pour tous, calé sur l'horloge. Ouvertures écrites à la main. Consigne de ton identique. Ses apartés (silence, visée abandonnée) sont les mêmes mots, au même moment, pour tout le monde. `npm run resultats` compare son comportement des deux bords |
+| L'IA est plus agaçante quand elle défend un bord : c'est elle qu'on mesure | Même plan de jeu pour tous, calé sur l'horloge. Ouvertures écrites à la main. Consigne de ton identique. Ses apartés (silence, visée abandonnée, confidence à mi-parcours) sont les mêmes mots, au même moment, pour tout le monde. `npm run resultats` compare son comportement des deux bords |
 | Un sujet fâche plus un camp que l'autre | Deux sujets où « pour » penche à gauche, deux à droite, deux transversaux |
 | La mise en page pousse vers un camp | Jacquot est à gauche et le joueur à droite pour tout le monde. Pour et Contre, TIRER et S'ENTENDRE : même taille, même couleur |
 | On tire par ennui, faute d'autre sortie | S'ENTENDRE arrête aussi le débat, dès la première seconde. Le choix se fait entre deux sorties |

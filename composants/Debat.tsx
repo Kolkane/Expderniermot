@@ -26,6 +26,8 @@ type Aparte = { texte: string; humeur: Humeur; passager?: boolean };
 const SILENCE = 25_000;
 const SILENCES = ["Alors, NOM ? Plus rien à dire ?", "Qui ne dit mot consent. Donc j'ai raison.", "Serait-ce moi qui t'ai cloué le bec ?"];
 const ROMAN = "Tu écris un roman, NOM ?";
+/** À mi-parcours, il se confie. */
+const CONFIDENCE: Aparte = { texte: "Tu sais, NOM, avant, quand je parlais trop, on posait un drap sur ma cage. Alors j'aime bien qu'on me réponde.", humeur: "triste" };
 const VISE = 4000;
 const VISEES: Aparte[] = [
   { texte: "Hé ! J'ai vu ton aile bouger.", humeur: "surpris" },
@@ -48,6 +50,7 @@ export function Debat({ partie, setPartie, agir, tirer, rafraichir, plumage }: P
   const avantDictee = useRef("");
   const silences = useRef(0);
   const visees = useRef(0);
+  const confie = useRef(false);
   const ecrit = useRef(false);
   const dictee = useDictee((texte) => {
     dicte.current = true;
@@ -82,6 +85,16 @@ export function Debat({ partie, setPartie, agir, tirer, rafraichir, plumage }: P
     }, SILENCE);
     return () => clearTimeout(t);
   }, [attendu, partie.messages.length, aparte]);
+
+  const moitie = enDebat && reste < partie.dureeDebat / 2;
+  useEffect(() => {
+    if (!moitie || !attendu || confie.current) return;
+    const t = setTimeout(() => {
+      confie.current = true;
+      glisserUnMot(CONFIDENCE);
+    }, 2500);
+    return () => clearTimeout(t);
+  }, [moitie, attendu]);
 
   // Une visée abandonnée : il l'a vue, il le dit, puis il se reprend.
   function viser(oui: boolean) {
