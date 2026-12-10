@@ -1,9 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { ADVERSAIRE } from "../../../lib/adversaire/index.ts";
+import { factice } from "../../../lib/adversaire/factice.ts";
 import { DUREE_DEBAT, nouvellePartie, Refus, TRANCHES } from "../../../lib/regles.ts";
 import { PLUMAGES, type ClePlumage } from "../../../composants/dessin/plumages.ts";
 import { enReponse, enTest, idDePartie, jouer, oublierId, ouvrirTest, poserId, vue } from "../../../lib/session.ts";
-import { creer, etat, prendrePlace, retirer } from "../../../lib/stockage.ts";
+import { compter, creer, etat, retirer } from "../../../lib/stockage.ts";
 import { tirerAuSort } from "../../../lib/sujets.ts";
 import type { Reglages } from "../../../lib/types.ts";
 
@@ -13,7 +14,8 @@ const REGLAGES: Omit<Reglages, "rejouer"> = {
   dureeDebat: DUREE_DEBAT,
 };
 
-const PLAFOND = Number(process.env.DM_PARTIES_MAX_JOUR ?? 40);
+/** Parties par jour avec l'IA. Au-delà, Jacquot récite : le jeu reste ouvert et la dépense s'arrête. */
+const PLAFOND = Number(process.env.DM_PARTIES_MAX_JOUR ?? 1000);
 
 export async function GET(req: NextRequest) {
   const test = req.nextUrl.searchParams.has("test");
@@ -38,7 +40,7 @@ export async function POST(req: NextRequest) {
     if (echelle !== null && !(Number.isFinite(echelle) && echelle >= 0 && echelle <= 10)) {
       throw new Refus("saisie", "Fais glisser le curseur, ou dis que tu ne te poses pas.");
     }
-    if (ADVERSAIRE.nom === "claude" && !(await prendrePlace(PLAFOND))) throw new Refus("complet", "Jacquot a assez débattu pour aujourd'hui. Reviens demain.");
+    const adversaire = ADVERSAIRE.nom === "claude" && (await compter()) >= PLAFOND ? factice : ADVERSAIRE;
 
     const p = nouvellePartie({
       id: crypto.randomUUID(),
@@ -49,8 +51,8 @@ export async function POST(req: NextRequest) {
       echelle: echelle === null ? null : Math.round(echelle * 10) / 10,
       age: corps.age,
       sujetId: tirerAuSort().id,
-      adversaire: ADVERSAIRE.nom,
-      modele: ADVERSAIRE.modele,
+      adversaire: adversaire.nom,
+      modele: adversaire.modele,
     });
     await creer(p);
     await poserId(p.id);

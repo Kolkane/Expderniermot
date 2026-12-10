@@ -16,6 +16,12 @@ export type Adversaire = {
 /** La vraie IA dès qu'une clé est posée. Sans clé, ou avec DM_ADVERSAIRE=factice, le script gratuit. */
 export const ADVERSAIRE: Adversaire = process.env.ANTHROPIC_API_KEY && process.env.DM_ADVERSAIRE !== "factice" ? claude : factice;
 
+/**
+ * Crédit épuisé, panne : le script prend la suite pour que le jeu ne s'arrête pas, et la partie
+ * ne comptera pas dans l'étude. Sauf en mode test, où l'on veut voir la panne.
+ */
+export const secourable = (p: Partie): boolean => p.adversaire === "claude" && !p.test;
+
 /** Une partie garde son adversaire jusqu'au bout, même si le réglage change entre-temps. */
 export function adversaireDe(p: Partie): Adversaire {
   return p.adversaire === "claude" ? claude : factice;

@@ -18,6 +18,7 @@ type Props = { partie: Vue; bilan: Bilan; reglages: Reglages; rafraichir: () => 
 
 export function Resultat({ partie, bilan, reglages, rafraichir, rejouer }: Props) {
   const [effacement, setEffacement] = useState<"non" | "demande" | "echec">("non");
+  const [but, setBut] = useState(false);
   const portrait = PORTRAITS[bilan.oiseau];
 
   useEffect(() => {
@@ -53,9 +54,18 @@ export function Resultat({ partie, bilan, reglages, rafraichir, rejouer }: Props
       <section className="papier">
         <div className="colonne">
           <h2>Ce que cherche l'étude</h2>
-          {bilan.objet.map((p) => (
-            <p key={p}>{p}</p>
-          ))}
+          {but ? (
+            bilan.objet.map((p) => <p key={p}>{p}</p>)
+          ) : (
+            <>
+              <p>Tu filmes, tu streames ? Attends d'être hors direct pour lire : ceux qui le savent avant de jouer ne comptent plus.</p>
+              <div className="rangee">
+                <button className="bouton petit blanc" onClick={() => setBut(true)}>
+                  Lire le but de l'étude
+                </button>
+              </div>
+            </>
+          )}
 
           <h2>Ta partie</h2>
           <p>
@@ -67,7 +77,7 @@ export function Resultat({ partie, bilan, reglages, rafraichir, rejouer }: Props
           <h2>Tes réponses</h2>
           {effacement === "non" ? (
             <>
-              <p>Maintenant que tu sais, tu peux les laisser à l'étude ou les effacer. Si tu fermes cette page, elles sont gardées.</p>
+              <p>Tu peux les laisser à l'étude ou les effacer. Si tu fermes cette page, elles sont gardées.</p>
               <div className="rangee">
                 <button className="bouton petit blanc" onClick={() => setEffacement("demande")}>
                   Effacer mes réponses

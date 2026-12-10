@@ -57,7 +57,7 @@ export function compter(parties: Partie[]): Record<Groupe, Taux> {
 export function trier(toutes: (Partie | PartieRetiree)[], test: boolean) {
   const retirees = toutes.filter((p) => "retiree" in p).length;
   const presentes = toutes.filter((p): p is Partie => !("retiree" in p));
-  const essai = (p: Partie) => p.test || p.adversaire === "factice";
+  const essai = (p: Partie): boolean => p.test || p.secours || p.adversaire === "factice";
   const factices = presentes.filter(essai).length;
   const parties = presentes.filter((p) => p.debutJeu !== null && (test || !essai(p)));
   return { parties, retirees, factices };
@@ -96,7 +96,7 @@ async function afficher() {
   const test = process.argv.includes("--test");
   const { parties, retirees, factices } = trier(await toutes(), test);
   if (test) console.log("MODE TEST : les parties contre l'adversaire factice sont comptées. Rien à conclure.\n");
-  else if (factices) console.log(`${factices} parties d'essai écartées.\n`);
+  else if (factices) console.log(`${factices} parties écartées : essais, ou Jacquot sans IA.\n`);
 
   const r = compter(parties);
   console.log("Part des joueurs qui ont tiré");

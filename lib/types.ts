@@ -83,6 +83,8 @@ export type Partie = {
   evenements: Evenement[];
   issue: Issue | null;
   adversaire: "factice" | "claude";
+  /** L'IA est tombée en cours de route et le script a pris la suite : partie à écarter de l'étude. */
+  secours?: boolean;
   modele: string | null;
 };
 

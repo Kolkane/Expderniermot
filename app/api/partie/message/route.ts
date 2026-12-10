@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
-import { adversaireDe } from "../../../../lib/adversaire/index.ts";
+import { factice } from "../../../../lib/adversaire/factice.ts";
+import { adversaireDe, secourable } from "../../../../lib/adversaire/index.ts";
 import { lireHumeur } from "../../../../lib/humeur.ts";
 import * as regles from "../../../../lib/regles.ts";
 import { enReponse, exigerId, jouer } from "../../../../lib/session.ts";
@@ -42,7 +43,8 @@ export async function POST(req: NextRequest) {
   }
 
   const arret = new AbortController();
-  const mots = adversaireDe(copie).repondre(copie, arret.signal);
+  let mots = adversaireDe(copie).repondre(copie, arret.signal);
+  let secours = false;
   const encodeur = new TextEncoder();
   let texte = "";
   let fini = false;
@@ -52,7 +54,11 @@ export async function POST(req: NextRequest) {
     fini = true;
     enCours.delete(id);
     const dit = lireHumeur(texte);
-    if (dit.texte.trim()) await avecPartie(id, copie.rang, (p, t) => regles.messageAdversaire(p, dit.texte.trim(), t, coupe, dit.humeur));
+    if (!dit.texte.trim()) return;
+    await avecPartie(id, copie.rang, (p, t) => {
+      regles.messageAdversaire(p, dit.texte.trim(), t, coupe, dit.humeur);
+      if (secours) p.secours = true;
+    });
   }
 
   // En cas de panne, rien n'est gardé : le message du joueur attend une relance.
@@ -65,11 +71,23 @@ export async function POST(req: NextRequest) {
   // Le joueur a tiré ou quitté la page : on coupe l'adversaire net, et la dépense avec.
   req.signal.addEventListener("abort", () => arret.abort(), { once: true });
 
-  // On attend le premier mot avant de répondre, pour qu'une panne soit une vraie erreur HTTP.
-  try {
+  async function premierMot(): Promise<string> {
     const premier = await mots.next();
     if (premier.done) throw new Error("Réponse vide de l'adversaire");
-    texte = premier.value;
+    return premier.value;
+  }
+
+  // On attend le premier mot avant de répondre, pour qu'une panne soit une vraie erreur HTTP.
+  try {
+    try {
+      texte = await premierMot();
+    } catch (e) {
+      if (arret.signal.aborted || !secourable(copie)) throw e;
+      console.error("IA indisponible, Jacquot récite :", e);
+      secours = true;
+      mots = factice.repondre(copie, arret.signal);
+      texte = await premierMot();
+    }
   } catch (e) {
     await abandonner(e);
     return Response.json({ erreur: "Jacquot n'a pas répondu.", code: "adversaire" }, { status: 502 });

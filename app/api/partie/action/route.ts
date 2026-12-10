@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { adversaireDe } from "../../../../lib/adversaire/index.ts";
+import { factice } from "../../../../lib/adversaire/factice.ts";
+import { adversaireDe, secourable } from "../../../../lib/adversaire/index.ts";
 import * as regles from "../../../../lib/regles.ts";
 import { enReponse, exigerId, jouer, vue } from "../../../../lib/session.ts";
 import { autre, REPRISE, sujet } from "../../../../lib/sujets.ts";
@@ -28,9 +29,18 @@ export async function POST(req: NextRequest) {
         const propre = regles.verifierPhrase(p, String(corps.phrase ?? ""));
         return [structuredClone(p), propre] as const;
       });
-      const verdict = await adversaireDe(copie).juger(copie, phrase);
+      let secours = false;
+      const verdict = await adversaireDe(copie)
+        .juger(copie, phrase)
+        .catch((e) => {
+          if (!secourable(copie)) throw e;
+          console.error("IA indisponible, Jacquot juge au script :", e);
+          secours = true;
+          return factice.juger(copie, phrase);
+        });
       const partie = await jouer(id, (p, t) => {
         regles.noterProposition(p, { phrase, ...verdict }, t);
+        if (secours) p.secours = true;
         return vue(p, t);
       });
       return NextResponse.json({ partie });

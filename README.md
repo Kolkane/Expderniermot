@@ -15,15 +15,15 @@ Sans clé d'IA, Jacquot est **scripté** : gratuit, sans réseau, il ne comprend
 
 ## L'adversaire réel
 
-Il suffit que `ANTHROPIC_API_KEY` existe : dans `.env.local` sur un poste, dans Settings > Environment Variables sur Vercel (puis redéployer). Chaque partie est alors facturée. `DM_PARTIES_MAX_JOUR` (40 par défaut) borne la dépense, `DM_MODELE` choisit le modèle (`claude-haiku-5-5`, le moins cher, par défaut). `DM_ADVERSAIRE=factice` revient au script sans retirer la clé.
+Il suffit que `ANTHROPIC_API_KEY` existe : dans `.env.local` sur un poste, dans Settings > Environment Variables sur Vercel (puis redéployer). Chaque partie est alors facturée. `DM_PARTIES_MAX_JOUR` (1 000 par défaut) borne la dépense : au-delà, comme en cas de panne ou de crédit épuisé, Jacquot passe au script et ces parties sont écartées des résultats. `DM_MODELE` choisit le modèle (`claude-haiku-5-5`, le moins cher, par défaut). `DM_ADVERSAIRE=factice` revient au script sans retirer la clé.
 
 ## En ligne
 
-Chaque push sur `main` redéploie. Pour que les parties soient gardées, il faut une base : dans Vercel, Storage > Upstash for Redis, puis la relier au projet. Elle pose elle-même ses variables (`KV_REST_API_URL`, `KV_REST_API_TOKEN`). Sans elle, le jeu marche mais oublie tout.
+Chaque push sur `main` redéploie. Pour que les parties soient gardées, il faut une base : dans Vercel, Storage > Neon (Postgres), région Francfort, puis la relier au projet. Elle pose elle-même sa variable (`DATABASE_URL`). Sans elle, le jeu marche mais oublie tout.
 
 Chaque personne ne joue qu'une fois. Pour rejouer à volonté sans fausser l'étude, ouvrir le site avec `/?test` au bout de l'adresse.
 
-Pour lire les résultats en ligne, copier les deux variables de la base dans `.env.local`, puis `npm run resultats`.
+Pour lire les résultats en ligne, copier l'adresse de la base dans `.env.local` sous le nom `DM_BASE`, puis `npm run resultats`.
 
 ## Commandes
 
@@ -39,7 +39,7 @@ Pour lire les résultats en ligne, copier les deux variables de la base dans `.e
 - `lib/regles.ts` : les règles de la partie. Le serveur fait foi, le navigateur affiche.
 - `lib/sujets.ts` : les six sujets.
 - `lib/adversaire/consignes.ts` : ce que l'IA reçoit comme instructions.
-- `lib/stockage.ts` et `lib/coffres.ts` : où vivent les parties. Une base Redis si elle est branchée ; sinon, sur Vercel, un cache qui oublie tout après quelques heures ; sinon, un fichier par partie dans `donnees/parties/`, jamais dans git.
+- `lib/stockage.ts` et `lib/coffres.ts` : où vivent les parties. Une base Postgres si elle est branchée (table `parties`, créée toute seule, une ligne par partie) ; sinon, sur Vercel, un cache qui oublie tout après quelques heures ; sinon, un fichier par partie dans `donnees/parties/`, jamais dans git.
 - `composants/` : les écrans.
 - `composants/dessin/` : les oiseaux et le décor, dessinés en code. `/atelier` les montre tous (en développement seulement).
 - `composants/dessin/plumages.ts` : les neuf oiseaux de fin, leurs couleurs et leurs textes.

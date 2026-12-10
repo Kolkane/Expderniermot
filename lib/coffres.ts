@@ -1,7 +1,8 @@
 // Les trois endroits où peuvent vivre les parties. stockage.ts en choisit un au démarrage.
-import { getCache } from "@vercel/functions";
+import { attachDatabasePool, getCache } from "@vercel/functions";
 import { mkdir, readFile, readdir, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { Pool } from "pg";
 import type { Partie, PartieRetiree } from "./types.ts";
 
 export type Fiche = Partie | PartieRetiree;
@@ -9,71 +10,67 @@ export type Fiche = Partie | PartieRetiree;
 export type Coffre = {
   /** `rangMin` : le navigateur sait que la partie en est au moins là. */
   lire(id: string, rangMin: number): Promise<Fiche | null>;
-  ecrire(fiche: Fiche): Promise<void>;
+  /**
+   * Enregistre, si la partie en est toujours à `rangAvant` (null : quoi qu'il arrive).
+   * Faux si un autre serveur a écrit entre-temps : il faut tout reprendre.
+   */
+  ecrire(fiche: Fiche, rangAvant: number | null): Promise<boolean>;
   toutes(): Promise<Fiche[]>;
-  /** Compte une partie de plus aujourd'hui, et dit combien il y en a. */
+  /** Les parties des dernières vingt-quatre heures. */
   compter(): Promise<number>;
-  /** Plusieurs serveurs peuvent servir le même joueur : un seul à la fois touche à sa partie. */
-  sousVerrou<T>(id: string, faire: () => Promise<T>): Promise<T>;
 };
 
 const JOUR = 24 * 3600;
-const cle = (id: string) => `dm:partie:${id}`;
-const compteurDuJour = () => `dm:jour:${new Date().toISOString().slice(0, 10)}`;
 
-// ---------- La base de l'étude : Redis, par l'interface web d'Upstash ----------
+// ---------- La base de l'étude : Postgres ----------
 
-const RENDRE = "if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call('del', KEYS[1]) end return 0";
-const INDEX = "dm:parties";
+const TABLE = `create table if not exists parties (
+  id uuid primary key,
+  rang integer not null default 0,
+  creee timestamptz not null default now(),
+  fiche jsonb not null
+)`;
 
-export function redis(adresse: string, jeton: string): Coffre {
-  async function commande<T>(...mots: (string | number)[]): Promise<T> {
-    const r = await fetch(adresse, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${jeton}` },
-      body: JSON.stringify(mots),
-      cache: "no-store",
+export function postgres(adresse: string): Coffre {
+  const connexions = new Pool({ connectionString: adresse, max: 5, idleTimeoutMillis: 5000, connectionTimeoutMillis: 8000 });
+  // Une connexion au repos que la base referme n'est pas une panne.
+  connexions.on("error", () => {});
+  if (process.env.VERCEL) attachDatabasePool(connexions);
+
+  let table: Promise<unknown> | undefined;
+  async function demander(texte: string, valeurs: unknown[] = []) {
+    table ??= connexions.query(TABLE).catch((e) => {
+      table = undefined;
+      // Deux serveurs qui la créent en même temps : elle existe, c'est ce qu'on voulait.
+      if (e.code !== "23505") throw e;
     });
-    const corps = (await r.json()) as { result: T; error?: string };
-    if (!r.ok || corps.error) throw new Error(`Base de données : ${corps.error ?? r.status}`);
-    return corps.result;
+    await table;
+    return connexions.query(texte, valeurs);
   }
 
   return {
     async lire(id) {
-      const texte = await commande<string | null>("GET", cle(id));
-      return texte === null ? null : JSON.parse(texte);
+      const { rows } = await demander("select fiche from parties where id = $1", [id]);
+      return rows[0]?.fiche ?? null;
     },
-    async ecrire(fiche) {
-      await commande("SET", cle(fiche.id), JSON.stringify(fiche));
-      await commande("SADD", INDEX, fiche.id);
+    async ecrire(fiche, rangAvant) {
+      const json = JSON.stringify(fiche);
+      if (rangAvant === null) {
+        await demander(
+          "insert into parties (id, fiche) values ($1, $2) on conflict (id) do update set fiche = excluded.fiche, rang = parties.rang + 1",
+          [fiche.id, json],
+        );
+        return true;
+      }
+      const { rowCount } = await demander("update parties set fiche = $2, rang = $3 + 1 where id = $1 and rang = $3", [fiche.id, json, rangAvant]);
+      return rowCount === 1;
     },
     async toutes() {
-      const ids = await commande<string[]>("SMEMBERS", INDEX);
-      const fiches: Fiche[] = [];
-      for (let i = 0; i < ids.length; i += 100) {
-        const lot = await commande<(string | null)[]>("MGET", ...ids.slice(i, i + 100).map(cle));
-        for (const texte of lot) if (texte !== null) fiches.push(JSON.parse(texte));
-      }
-      return fiches;
+      return (await demander("select fiche from parties order by creee")).rows.map((r) => r.fiche);
     },
     async compter() {
-      const rang = await commande<number>("INCR", compteurDuJour());
-      if (rang === 1) await commande("EXPIRE", compteurDuJour(), 2 * JOUR);
-      return rang;
-    },
-    async sousVerrou(id, faire) {
-      const verrou = `dm:verrou:${id}`;
-      const moi = crypto.randomUUID();
-      for (let essai = 0; !(await commande("SET", verrou, moi, "NX", "PX", 5000)); essai++) {
-        if (essai > 80) throw new Error("Base de données : partie verrouillée");
-        await new Promise((fini) => setTimeout(fini, 100));
-      }
-      try {
-        return await faire();
-      } finally {
-        await commande("EVAL", RENDRE, 1, verrou, moi);
-      }
+      const { rows } = await demander("select count(*)::int as n from parties where creee > now() - interval '1 day'");
+      return rows[0].n;
     },
   };
 }
@@ -84,7 +81,10 @@ export function redis(adresse: string, jeton: string): Coffre {
 export function cacheDeVercel(): Coffre {
   // L'empreinte par défaut tient sur 32 bits : deux joueurs pourraient partager une partie.
   const cache = getCache({ keyHashFunction: (k) => k });
+  const cle = (id: string) => `dm:partie:${id}`;
+  const compteur = "dm:compteur";
   const lire = async (id: string) => ((await cache.get(cle(id))) as Fiche | null | undefined) ?? null;
+  const compter = async () => Number(await cache.get(compteur)) || 0;
   return {
     // Ce que les autres serveurs ont écrit arrive avec un peu de retard : on l'attend.
     async lire(id, rangMin) {
@@ -95,14 +95,13 @@ export function cacheDeVercel(): Coffre {
       }
       return fiche;
     },
-    ecrire: (fiche) => cache.set(cle(fiche.id), fiche, { ttl: JOUR / 4 }),
-    toutes: async () => [],
-    async compter() {
-      const rang = (Number(await cache.get(compteurDuJour())) || 0) + 1;
-      await cache.set(compteurDuJour(), rang, { ttl: 2 * JOUR });
-      return rang;
+    async ecrire(fiche, rangAvant) {
+      await cache.set(cle(fiche.id), fiche, { ttl: JOUR / 4 });
+      if (rangAvant === null) await cache.set(compteur, (await compter()) + 1, { ttl: JOUR });
+      return true;
     },
-    sousVerrou: (_id, faire) => faire(),
+    toutes: async () => [],
+    compter,
   };
 }
 
@@ -131,6 +130,7 @@ export function fichiers(dossier: string): Coffre {
       const provisoire = `${chemin(fiche.id)}.tmp`;
       await writeFile(provisoire, JSON.stringify(fiche, null, 1), "utf8");
       await rename(provisoire, chemin(fiche.id));
+      return true;
     },
     async toutes() {
       const noms = await siPresent(readdir(dossier), []);
@@ -138,9 +138,8 @@ export function fichiers(dossier: string): Coffre {
     },
     async compter() {
       const depuis = Date.now() - JOUR * 1000;
-      return (await coffre.toutes()).filter((p) => "creeLe" in p && p.creeLe > depuis).length + 1;
+      return (await coffre.toutes()).filter((p) => "creeLe" in p && p.creeLe > depuis).length;
     },
-    sousVerrou: (_id, faire) => faire(),
   };
   return coffre;
 }

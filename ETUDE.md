@@ -39,7 +39,8 @@ Calcul à 80 % de puissance et 5 % de risque d'erreur. Il faut compter en plus l
 | Le partage : des joueurs arrivent en connaissant l'oiseau d'un ami | Les oiseaux ne dépendent jamais de la position politique et ne disent rien du but. Reste un risque : certains viseront un oiseau. **Pas de parade complète** |
 | Un tir par accident | Il faut maintenir le bouton 0,9 seconde |
 | On tire par peur que l'autre tire d'abord | L'IA ne tire jamais, et le jeu ne laisse pas croire qu'elle le peut |
-| Un joueur apprend le but avant de jouer | Le but n'apparaît qu'à la fin, aucun score gauche contre droite n'est affiché |
+| Un joueur apprend le but avant de jouer | Le but n'apparaît qu'à la fin et seulement si on le demande, avec un mot pour ceux qui jouent en direct. Aucun score gauche contre droite n'est affiché |
+| Un streamer envoie un public d'un seul bord | **Aucune parade dans le jeu.** Le bord opposé manquera : prévoir des relais des deux côtés |
 | Les gens qui viennent ne ressemblent pas au pays | **Aucune parade dans le jeu.** Recruter des deux bords par les mêmes canaux, et le dire dans la publication |
 
 ## Pendant l'étude
