@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { historique } from "../lib/adversaire/claude.ts";
+import { lireHumeur } from "../lib/humeur.ts";
 import * as r from "../lib/regles.ts";
 import { SUJETS } from "../lib/sujets.ts";
 import type { Partie } from "../lib/types.ts";
@@ -8,7 +9,7 @@ import type { Partie } from "../lib/types.ts";
 const T0 = 1_000_000;
 
 function partie(reste: Partial<Partie> = {}): Partie {
-  const base = { id: "x", creeLe: T0, garderTexte: true, echelle: 5, age: "25-34", sujetId: "vote", adversaire: "factice", modele: null } as const;
+  const base = { id: "x", creeLe: T0, nom: "Zazou", test: false, garderTexte: true, echelle: 5, age: "25-34", sujetId: "vote", adversaire: "factice", modele: null } as const;
   return { ...r.nouvellePartie(base), ...reste };
 }
 
@@ -61,7 +62,7 @@ test("le débat se ferme tout seul au bout de cinq minutes", () => {
 test("les concessions de l'adversaire ne dépendent que de l'horloge", () => {
   const p = enDebat();
   const a = (part: number) => r.phase(p, T0 + r.DUREE_DEBAT * part);
-  assert.deepEqual([a(0), a(0.39), a(0.5), a(0.8)], ["ferme", "ferme", "nuance", "ouverture"]);
+  assert.deepEqual([a(0), a(0.49), a(0.6), a(0.9)], ["ferme", "ferme", "nuance", "ouverture"]);
 });
 
 test("une phrase acceptée termine la partie", () => {
@@ -214,4 +215,39 @@ test("l'oiseau de fin dépend de la façon de jouer, jamais de la position polit
     r.arreter(p, T0 + 6000);
     assert.equal(r.oiseauDe(p), "coq");
   }
+});
+
+test("une hésitation est rattachée au message qui la suit, une seule fois", () => {
+  const p = enDebat();
+  r.amorcer(p, 400, T0 + 1000);
+  r.messageJoueur(p, "Un.", false, T0 + 2000);
+  r.messageAdversaire(p, "Hé.", T0 + 3000, false, "triste");
+  r.messageJoueur(p, "Deux.", false, T0 + 4000);
+  assert.deepEqual(p.messages.filter((m) => m.de === "joueur").map((m) => m.vise ?? false), [true, false]);
+  const fil = historique(p).map((m) => String(m.content));
+  assert.equal(fil.filter((c) => c.includes("pistolet")).length, 1);
+  assert.ok(fil.includes("[triste] Hé."), "l'IA revoit ses propres humeurs");
+});
+
+test("l'histoire du drap n'est demandée qu'une fois, en deuxième moitié de débat", () => {
+  const p = enDebat();
+  for (const part of [0.1, 0.6, 0.7]) {
+    r.messageJoueur(p, "Non.", false, T0 + r.DUREE_DEBAT * part);
+    r.messageAdversaire(p, "Si.", T0 + r.DUREE_DEBAT * part + 10);
+  }
+  const avec = historique(p).map((m, i) => (String(m.content).includes("drap") ? i : -1)).filter((i) => i >= 0);
+  assert.equal(avec.length, 1);
+});
+
+test("l'humeur de Jacquot se lit, même en cours de route", () => {
+  assert.deepEqual(lireHumeur("[fâché] Ah non !"), { humeur: "fache", texte: "Ah non !" });
+  assert.deepEqual(lireHumeur("[fac"), { humeur: "neutre", texte: "" });
+  assert.deepEqual(lireHumeur("Sans crochet."), { humeur: "neutre", texte: "Sans crochet." });
+  assert.deepEqual(lireHumeur("[songeur] Hm."), { humeur: "neutre", texte: "Hm." });
+});
+
+test("un robot ne peut pas faire tourner l'IA à vide", () => {
+  const p = enDebat();
+  for (let i = 0; i < r.MESSAGES_MAX; i++) r.messageJoueur(p, "Non.", false, T0 + i);
+  assert.throws(() => r.messageJoueur(p, "Non.", false, T0 + 100), refus("saisie"));
 });

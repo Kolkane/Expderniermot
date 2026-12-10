@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type Dispatch, type ReactNode, type SetStateAction } from "react";
-import type { Vue } from "../lib/types.ts";
+import { lireHumeur } from "../lib/humeur.ts";
+import type { HumeurJacquot, Vue } from "../lib/types.ts";
 import { demander, ErreurJeu } from "./appels.ts";
 import type { Agir } from "./Jeu.tsx";
 import { Decor, Entente, Icone, Pistolet, Soleil } from "./dessin/Decor.tsx";
@@ -19,18 +20,35 @@ type Props = {
   plumage: ClePlumage;
 };
 
+type Aparte = { texte: string; humeur: Humeur; passager?: boolean };
+
+/** Ce que lâche Jacquot sans qu'on lui ait répondu. Les mêmes mots, au même moment, pour tout le monde. */
+const SILENCE = 25_000;
+const SILENCES = ["Alors, NOM ? Plus rien à dire ?", "Qui ne dit mot consent. Donc j'ai raison.", "Serait-ce moi qui t'ai cloué le bec ?"];
+const ROMAN = "Tu écris un roman, NOM ?";
+const VISE = 4000;
+const VISEES: Aparte[] = [
+  { texte: "Hé ! J'ai vu ton aile bouger.", humeur: "surpris" },
+  { texte: "Encore ? Je commence à me vexer, NOM.", humeur: "fache" },
+  { texte: "Moi qui croyais qu'on s'entendait bien.", humeur: "triste" },
+];
+
 export function Debat({ partie, setPartie, agir, tirer, rafraichir, plumage }: Props) {
   const [brouillon, setBrouillon] = useState("");
   /** Réponse de Jacquot en train d'arriver ; null quand il se tait. */
   const [reponse, setReponse] = useState<string | null>(null);
   const [attente, setAttente] = useState(false);
   const [vise, setVise] = useState(false);
+  const [aparte, setAparte] = useState<Aparte | null>(null);
   const [tape, frapper] = useFrappe();
 
   const flux = useRef<AbortController | null>(null);
   const fil = useRef<HTMLDivElement>(null);
   const dicte = useRef(false);
   const avantDictee = useRef("");
+  const silences = useRef(0);
+  const visees = useRef(0);
+  const ecrit = useRef(false);
   const dictee = useDictee((texte) => {
     dicte.current = true;
     frapper();
@@ -41,10 +59,47 @@ export function Debat({ partie, setPartie, agir, tirer, rafraichir, plumage }: P
   const reste = useChrono(partie, rafraichir, reponse !== null);
   const fini = enDebat && reste <= 0;
   const sansReponse = enDebat && !fini && reponse === null && partie.messages.at(-1)?.de === "joueur";
+  const attendu = enDebat && !fini && reponse === null && !sansReponse;
+
+  useEffect(() => {
+    ecrit.current = Boolean(brouillon.trim());
+  });
+
+  function glisserUnMot(a: Aparte) {
+    const texte = a.texte.replace("NOM", PLUMAGES[plumage].nom);
+    setAparte({ ...a, texte });
+    [0, 90, 180].forEach((t) => setTimeout(caquet, t));
+    lire(texte);
+  }
+
+  // Jacquot s'impatiente quand on le laisse sans réponse.
+  useEffect(() => {
+    if (!attendu) return;
+    const t = setTimeout(() => {
+      if (silences.current >= SILENCES.length) return;
+      glisserUnMot(ecrit.current ? { texte: ROMAN, humeur: "pense" } : { texte: SILENCES[silences.current], humeur: "neutre" });
+      silences.current += 1;
+    }, SILENCE);
+    return () => clearTimeout(t);
+  }, [attendu, partie.messages.length, aparte]);
+
+  // Une visée abandonnée : il l'a vue, il le dit, puis il se reprend.
+  function viser(oui: boolean) {
+    setVise(oui);
+    if (oui || !attendu) return;
+    glisserUnMot({ ...VISEES[visees.current % VISEES.length], passager: true });
+    visees.current += 1;
+  }
+
+  useEffect(() => {
+    if (!aparte?.passager) return;
+    const t = setTimeout(() => setAparte(null), VISE);
+    return () => clearTimeout(t);
+  }, [aparte]);
 
   useEffect(() => {
     fil.current?.scrollTo({ top: fil.current.scrollHeight });
-  }, [partie.messages.length, partie.propositions.length, partie.etape, reponse, attente, sansReponse]);
+  }, [partie.messages.length, partie.propositions.length, partie.etape, reponse, attente, sansReponse, aparte]);
 
   useEffect(
     () => () => {
@@ -61,6 +116,7 @@ export function Debat({ partie, setPartie, agir, tirer, rafraichir, plumage }: P
     dictee.couper();
     dicte.current = false;
     taire();
+    setAparte(null);
     if (!relance) {
       setBrouillon("");
       ajouter(setPartie, "joueur", texte);
@@ -83,8 +139,9 @@ export function Debat({ partie, setPartie, agir, tirer, rafraichir, plumage }: P
         caquet();
         setReponse(recu);
       }
-      ajouter(setPartie, "adversaire", recu.trim());
-      lire(recu);
+      const dit = lireHumeur(recu);
+      ajouter(setPartie, "adversaire", dit.texte.trim(), dit.humeur);
+      lire(dit.texte);
     } catch (e) {
       if (!arret.signal.aborted && e instanceof ErreurJeu) await rafraichir();
     } finally {
@@ -94,7 +151,7 @@ export function Debat({ partie, setPartie, agir, tirer, rafraichir, plumage }: P
 
   /** Jacquot se tait, on passe à autre chose. Renvoie ce qu'il était en train de dire. */
   function couperCourt(): string {
-    const coupe = reponse ?? "";
+    const coupe = lireHumeur(reponse ?? "").texte;
     flux.current?.abort();
     dictee.couper();
     taire();
@@ -120,10 +177,13 @@ export function Debat({ partie, setPartie, agir, tirer, rafraichir, plumage }: P
   const peutProposer = enAccord && partie.propositionsRestantes > 0;
   const relit = attente && peutProposer && Boolean(brouillon.trim());
 
+  const dit = reponse === null ? null : lireHumeur(reponse);
+  const jacasse = Boolean(dit?.texte) || (sansReponse && !attente);
   let humeur: Humeur = "neutre";
   if (vise) humeur = "surpris";
-  else if (reponse || (sansReponse && !attente)) humeur = "parle";
-  else if (reponse === "" || relit) humeur = "pense";
+  else if ((dit && !dit.texte) || relit) humeur = "pense";
+  else if (dit) humeur = dit.humeur;
+  else if (enDebat) humeur = aparte?.humeur ?? partie.messages.at(-1)?.humeur ?? "neutre";
 
   const part = reste / partie.dureeDebat;
   const heure = !enDebat || part < 0.2 ? "soir" : part < 0.5 ? "dore" : "jour";
@@ -155,9 +215,14 @@ export function Debat({ partie, setPartie, agir, tirer, rafraichir, plumage }: P
                 {m.texte}
               </Bulle>
             ))}
-            {reponse !== null && (
+            {dit && (
               <Bulle de="adversaire" muet>
-                {reponse || <Points />}
+                {dit.texte || <Points />}
+              </Bulle>
+            )}
+            {aparte && attendu && (
+              <Bulle key={aparte.texte} de="adversaire">
+                {aparte.texte}
               </Bulle>
             )}
             {sansReponse && (
@@ -195,7 +260,7 @@ export function Debat({ partie, setPartie, agir, tirer, rafraichir, plumage }: P
 
         <Perchoir>
           <div className="perche jacquot">
-            <Oiseau plumage={JACQUOT} humeur={humeur} />
+            <Oiseau plumage={JACQUOT} humeur={humeur} jacasse={jacasse} />
           </div>
           <div className="perche">
             <Oiseau plumage={PLUMAGES[plumage]} humeur={vise ? "fache" : tape ? "parle" : "neutre"} miroir />
@@ -255,7 +320,7 @@ export function Debat({ partie, setPartie, agir, tirer, rafraichir, plumage }: P
           {dictee.refus && <p className="consigne">Ton navigateur bloque le micro. Autorise-le pour dicter.</p>}
 
           <div className="finir">
-            <Tir tirer={() => void tirer(couperCourt())} viser={setVise} />
+            <Tir tirer={() => void tirer(couperCourt())} viser={viser} />
             {enDebat && (
               <button className="bouton finale" disabled={attente} onClick={() => negocier("accord")}>
                 <Entente />
@@ -292,8 +357,8 @@ export function Debat({ partie, setPartie, agir, tirer, rafraichir, plumage }: P
   );
 }
 
-function ajouter(setPartie: Props["setPartie"], de: "joueur" | "adversaire", texte: string) {
-  setPartie((p) => p && { ...p, messages: [...p.messages, { de, texte, manche: p.manche }] });
+function ajouter(setPartie: Props["setPartie"], de: "joueur" | "adversaire", texte: string, humeur?: HumeurJacquot) {
+  setPartie((p) => p && { ...p, messages: [...p.messages, { de, texte, manche: p.manche, humeur }] });
 }
 
 /** Vrai tant que le joueur écrit : son oiseau ouvre le bec. */

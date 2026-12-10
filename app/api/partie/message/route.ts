@@ -1,8 +1,11 @@
 import type { NextRequest } from "next/server";
 import { adversaireDe } from "../../../../lib/adversaire/index.ts";
+import { lireHumeur } from "../../../../lib/humeur.ts";
 import * as regles from "../../../../lib/regles.ts";
 import { enReponse, exigerId } from "../../../../lib/session.ts";
 import { avecPartie } from "../../../../lib/stockage.ts";
+
+export const maxDuration = 60;
 
 // Une seule réponse à la fois par partie : deux appels simultanés coûteraient deux fois.
 const partage = globalThis as typeof globalThis & { dmEnCours?: Map<string, number> };
@@ -45,7 +48,8 @@ export async function POST(req: NextRequest) {
     if (fini) return;
     fini = true;
     enCours.delete(id);
-    if (texte.trim()) await avecPartie(id, (p, t) => regles.messageAdversaire(p, texte.trim(), t, coupe));
+    const dit = lireHumeur(texte);
+    if (dit.texte.trim()) await avecPartie(id, (p, t) => regles.messageAdversaire(p, dit.texte.trim(), t, coupe, dit.humeur));
   }
 
   // En cas de panne, rien n'est gardé : le message du joueur attend une relance.

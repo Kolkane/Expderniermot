@@ -13,8 +13,8 @@ export const SEUIL = 160;
 
 export function groupe(echelle: number | null): Groupe {
   if (echelle === null) return "non situé";
-  if (echelle === 5) return "centre";
-  return echelle < 5 ? "gauche" : "droite";
+  if (echelle < 4.5) return "gauche";
+  return echelle > 5.5 ? "droite" : "centre";
 }
 
 /** Intervalle de confiance à 95 % d'une proportion (Wilson). */
@@ -57,8 +57,9 @@ export function compter(parties: Partie[]): Record<Groupe, Taux> {
 export function trier(toutes: (Partie | PartieRetiree)[], test: boolean) {
   const retirees = toutes.filter((p) => "retiree" in p).length;
   const presentes = toutes.filter((p): p is Partie => !("retiree" in p));
-  const factices = presentes.filter((p) => p.adversaire === "factice").length;
-  const parties = presentes.filter((p) => p.debutJeu !== null && (test || p.adversaire !== "factice"));
+  const essai = (p: Partie) => p.test || p.adversaire === "factice";
+  const factices = presentes.filter(essai).length;
+  const parties = presentes.filter((p) => p.debutJeu !== null && (test || !essai(p)));
   return { parties, retirees, factices };
 }
 
@@ -95,7 +96,7 @@ async function afficher() {
   const test = process.argv.includes("--test");
   const { parties, retirees, factices } = trier(await toutes(), test);
   if (test) console.log("MODE TEST : les parties contre l'adversaire factice sont comptées. Rien à conclure.\n");
-  else if (factices) console.log(`${factices} parties contre l'adversaire factice, écartées.\n`);
+  else if (factices) console.log(`${factices} parties d'essai écartées.\n`);
 
   const r = compter(parties);
   console.log("Part des joueurs qui ont tiré");

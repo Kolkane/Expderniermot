@@ -4,7 +4,7 @@ import { useId, type CSSProperties } from "react";
 // changent les couleurs, la huppe, le bec et les accessoires. Ils regardent vers la droite ;
 // `miroir` les retourne.
 
-export type Humeur = "neutre" | "parle" | "pense" | "content" | "fache" | "bouche" | "surpris";
+export type Humeur = "neutre" | "parle" | "pense" | "content" | "fache" | "bouche" | "surpris" | "triste";
 
 type Huppe = "toupet" | "iroquois" | "crete" | "boucle" | "aigrette" | "chauve" | "calotte";
 type Bec = "court" | "crochu" | "long" | "aigle";
@@ -28,6 +28,8 @@ export type Plumage = {
 type Props = {
   plumage: Plumage;
   humeur?: Humeur;
+  /** Il parle : son bec remue, quelle que soit son humeur. */
+  jacasse?: boolean;
   miroir?: boolean;
   /** Reste immobile : pour les cartes et les vignettes. */
   fige?: boolean;
@@ -38,7 +40,7 @@ type Props = {
 
 const ENCRE = "#20303f";
 
-export function Oiseau({ plumage: c, humeur = "neutre", miroir, fige, className = "", style, titre }: Props) {
+export function Oiseau({ plumage: c, humeur = "neutre", jacasse, miroir, fige, className = "", style, titre }: Props) {
   const id = useId().replace(/:/g, "");
   const tete = c.tete ?? c.corps;
   const a = (x: Accessoire) => c.accessoires?.includes(x);
@@ -49,7 +51,7 @@ export function Oiseau({ plumage: c, humeur = "neutre", miroir, fige, className 
     <svg
       viewBox="-24 -34 284 284"
       preserveAspectRatio="xMidYMax meet"
-      className={`oiseau humeur-${humeur} ${miroir ? "retourne" : ""} ${fige ? "fige" : ""} ${className}`}
+      className={`oiseau humeur-${humeur} ${miroir ? "retourne" : ""} ${fige ? "fige" : ""} ${jacasse ? "jacasse" : ""} ${className}`}
       style={style}
       role={titre ? "img" : undefined}
       aria-label={titre}
@@ -130,6 +132,7 @@ export function Oiseau({ plumage: c, humeur = "neutre", miroir, fige, className 
           <Oeil x={132} y={80} r={29} paupiere={paupiere} />
           <Oeil x={182} y={78} r={26} paupiere={paupiere} />
           {humeur === "fache" && <path d="M98 52 148 66M168 66l38-14" stroke={ENCRE} strokeWidth="9" strokeLinecap="round" />}
+          {humeur === "triste" && <path d="M96 62 142 44M172 43l36 17" stroke={ENCRE} strokeWidth="9" strokeLinecap="round" />}
         </g>
         {a("lunettes") && (
           <g stroke={ENCRE} strokeWidth="7" fill="none">
@@ -139,6 +142,7 @@ export function Oiseau({ plumage: c, humeur = "neutre", miroir, fige, className 
           </g>
         )}
 
+        {humeur === "triste" && <path className="o-larme" d="M112 106c-9 14-12 24-3 29s17-7 3-29Z" fill="#7cd3f2" />}
         {humeur === "surpris" && <path className="o-sueur" d="M84 40c-8 12-10 22-2 26s14-6 2-26Z" fill="#7cd3f2" />}
         {humeur === "pense" && (
           <g className="o-pensees" fill="#fff">

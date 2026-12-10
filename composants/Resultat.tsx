@@ -74,7 +74,7 @@ export function Resultat({ partie, bilan, reglages, rafraichir, rejouer }: Props
                 </button>
                 {reglages.rejouer && (
                   <button className="bouton petit" onClick={rejouer}>
-                    Rejouer (essai)
+                    Rejouer
                   </button>
                 )}
               </div>

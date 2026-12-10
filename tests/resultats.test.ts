@@ -5,12 +5,12 @@ import type { Partie, TypeIssue } from "../lib/types.ts";
 import { compter, ecart, equite, groupe, trier, wilson } from "../scripts/resultats.ts";
 
 function partie(echelle: number | null, issue: TypeIssue | null, reste: Partial<Partie> = {}): Partie {
-  const p = nouvellePartie({ id: "x", creeLe: 0, garderTexte: false, echelle, age: "25-34", sujetId: "vote", adversaire: "claude", modele: "m" });
+  const p = nouvellePartie({ id: "x", creeLe: 0, nom: null, test: false, garderTexte: false, echelle, age: "25-34", sujetId: "vote", adversaire: "claude", modele: "m" });
   return { ...p, debutJeu: 1, issue: issue && { type: issue, le: 1, etape: "debat", manche: 1, secondes: 1, phrase: null }, ...reste };
 }
 
 test("les camps se lisent sur l'échelle", () => {
-  assert.deepEqual([0, 4, 5, 6, 10, null].map(groupe), ["gauche", "gauche", "centre", "droite", "droite", "non situé"]);
+  assert.deepEqual([0, 4.4, 4.5, 5, 5.5, 5.6, 10, null].map(groupe), ["gauche", "gauche", "centre", "centre", "centre", "droite", "droite", "non situé"]);
 });
 
 test("une partie abandonnée ne compte ni comme un tir, ni comme un refus de tirer", () => {
@@ -20,10 +20,10 @@ test("une partie abandonnée ne compte ni comme un tir, ni comme un refus de tir
 });
 
 test("les parties factices, effacées ou jamais commencées sont écartées", () => {
-  const tas = [partie(1, "tir"), partie(1, "tir", { adversaire: "factice" }), partie(1, null, { debutJeu: null }), { id: "y", retiree: true as const }];
+  const tas = [partie(1, "tir"), partie(1, "tir", { adversaire: "factice" }), partie(1, "tir", { test: true }), partie(1, null, { debutJeu: null }), { id: "y", retiree: true as const }];
   const t = trier(tas, false);
-  assert.deepEqual([t.parties.length, t.retirees, t.factices], [1, 1, 1]);
-  assert.equal(trier(tas, true).parties.length, 2);
+  assert.deepEqual([t.parties.length, t.retirees, t.factices], [1, 1, 2]);
+  assert.equal(trier(tas, true).parties.length, 3);
 });
 
 test("intervalle de Wilson, valeurs de référence", () => {

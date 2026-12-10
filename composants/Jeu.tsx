@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import type { TypeIssue, Vue } from "../lib/types.ts";
-import { Accueil, Age, Consentement, Echelle, Plumes } from "./Entree.tsx";
+import { Accueil, Age, Consentement, Curseur, Plumes } from "./Entree.tsx";
 import { agir, creerPartie, ErreurJeu, lireEtat, type Etat } from "./appels.ts";
 import { ChoixCamp } from "./ChoixCamp.tsx";
 import { Debat } from "./Debat.tsx";
@@ -13,7 +13,7 @@ import { Scene } from "./Scene.tsx";
 
 export type Agir = (type: string, corps?: object) => Promise<boolean>;
 
-type Pas = "accueil" | "consentement" | "plumes" | "echelle" | "age";
+type Pas = "accueil" | "consentement" | "plumes" | "curseur" | "age";
 
 const CLE_PLUMAGE = "dm_plumage";
 
@@ -82,7 +82,7 @@ export function Jeu() {
   async function participer(age: string) {
     setErreur(null);
     try {
-      setPartie(await creerPartie({ echelle, age, garderTexte, accepte: true }));
+      setPartie(await creerPartie({ plumage, echelle, age, garderTexte, accepte: true }));
     } catch (e) {
       setErreur((e as Error).message);
     }
@@ -94,7 +94,7 @@ export function Jeu() {
   }
 
   const entree = {
-    accueil: () => <Accueil apercu={etat!.reglages.apercu} jouer={() => setPas("consentement")} />,
+    accueil: () => <Accueil jouer={() => setPas("consentement")} />,
     consentement: () => (
       <Consentement
         reglages={etat!.reglages}
@@ -104,9 +104,9 @@ export function Jeu() {
         }}
       />
     ),
-    plumes: () => <Plumes plumage={plumage} choisir={choisirPlumage} suite={() => setPas("echelle")} />,
-    echelle: () => (
-      <Echelle
+    plumes: () => <Plumes plumage={plumage} choisir={choisirPlumage} suite={() => setPas("curseur")} />,
+    curseur: () => (
+      <Curseur
         plumage={plumage}
         suite={(n) => {
           setEchelle(n);

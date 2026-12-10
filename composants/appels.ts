@@ -25,7 +25,9 @@ export async function demander(url: string, options: RequestInit = {}): Promise<
 
 export type Etat = { partie: Vue | null; retiree: boolean; reglages: Reglages };
 
-export const lireEtat = async (): Promise<Etat> => (await demander("/api/partie")).json();
+/** Ajouter ?test à l'adresse du jeu ouvre le mode test : on rejoue à volonté, sans compter dans l'étude. */
+export const lireEtat = async (): Promise<Etat> =>
+  (await demander(new URLSearchParams(location.search).has("test") ? "/api/partie?test" : "/api/partie")).json();
 
 export async function creerPartie(profil: object): Promise<Vue> {
   const r = await demander("/api/partie", { method: "POST", body: JSON.stringify(profil) });

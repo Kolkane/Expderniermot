@@ -1,4 +1,3 @@
-import { APERCU } from "../stockage.ts";
 import type { Partie } from "../types.ts";
 import { claude } from "./claude.ts";
 import { factice } from "./factice.ts";
@@ -14,8 +13,8 @@ export type Adversaire = {
   juger(p: Partie, phrase: string): Promise<Verdict>;
 };
 
-/** L'adversaire payant ne s'active que sur demande explicite, et jamais dans un aperçu qui ne garde rien. */
-export const ADVERSAIRE: Adversaire = process.env.DM_ADVERSAIRE === "claude" && !APERCU ? claude : factice;
+/** La vraie IA dès qu'une clé est posée. Sans clé, ou avec DM_ADVERSAIRE=factice, le script gratuit. */
+export const ADVERSAIRE: Adversaire = process.env.ANTHROPIC_API_KEY && process.env.DM_ADVERSAIRE !== "factice" ? claude : factice;
 
 /** Une partie garde son adversaire jusqu'au bout, même si le réglage change entre-temps. */
 export function adversaireDe(p: Partie): Adversaire {

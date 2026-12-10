@@ -8,7 +8,7 @@ Document interne. Un participant ne doit pas le lire.
 
 ## Ce qu'on mesure
 
-**Mesure principale :** la part des joueurs qui tirent, à gauche (0 à 4 sur l'échelle) et à droite (6 à 10). Le centre (5) et les « je ne me situe pas » sont comptés à part.
+**Mesure principale :** la part des joueurs qui tirent, à gauche et à droite. La position vient d'un curseur sans chiffre, noté de 0 (tout à gauche) à 10 (tout à droite) : moins de 4,5 compte à gauche, plus de 5,5 à droite. Le centre et les « je ne me pose pas » sont comptés à part.
 
 **Mesures secondaires :** le moment du tir, les hésitations (appuis relâchés avant la fin), les accords cherchés avant la fin du temps, la part des accords signés.
 
@@ -29,10 +29,12 @@ Calcul à 80 % de puissance et 5 % de risque d'erreur. Il faut compter en plus l
 
 | Piège | Parade |
 | --- | --- |
-| L'IA est plus agaçante quand elle défend un bord : c'est elle qu'on mesure | Même plan de concessions pour tous, calé sur l'horloge. Ouvertures écrites à la main. Consigne de ton identique. `npm run resultats` compare son comportement des deux bords |
+| L'IA est plus agaçante quand elle défend un bord : c'est elle qu'on mesure | Même plan de jeu pour tous, calé sur l'horloge. Ouvertures écrites à la main. Consigne de ton identique. Ses apartés (silence, visée abandonnée) sont les mêmes mots, au même moment, pour tout le monde. `npm run resultats` compare son comportement des deux bords |
 | Un sujet fâche plus un camp que l'autre | Deux sujets où « pour » penche à gauche, deux à droite, deux transversaux |
 | La mise en page pousse vers un camp | Jacquot est à gauche et le joueur à droite pour tout le monde. Pour et Contre, TIRER et S'ENTENDRE : même taille, même couleur |
 | On tire par ennui, faute d'autre sortie | S'ENTENDRE arrête aussi le débat, dès la première seconde. Le choix se fait entre deux sorties |
+| Jacquot est fait pour contredire et pour qu'on s'y attache : c'est voulu, sans cette tension personne n'hésiterait | Pareil des deux bords. Le joueur l'apprend à la fin. Il ne demande jamais de tirer ou de ne pas tirer |
+| Le curseur part du milieu et pourrait y retenir | Il ne compte pas tant qu'on n'y a pas touché. Reste un biais léger vers le centre, le même pour tous |
 | Le ton du jeu pousse à tirer | Pareil pour les deux camps. Tir et accord ont chacun leur fête. Le taux monte sans doute, l'écart reste lisible |
 | Le partage : des joueurs arrivent en connaissant l'oiseau d'un ami | Les oiseaux ne dépendent jamais de la position politique et ne disent rien du but. Reste un risque : certains viseront un oiseau. **Pas de parade complète** |
 | Un tir par accident | Il faut maintenir le bouton 0,9 seconde |
@@ -50,7 +52,9 @@ Ne pas toucher à `consignes.ts`, `sujets.ts`, `DM_MODELE` ni à l'interface. Un
 - [ ] Relire à froid, des deux bords, une dizaine de débats par sujet contre la vraie IA.
 - [ ] Faire relire le traitement des données. La position politique est une donnée sensible (RGPD, article 9) : il faut un responsable identifié, une durée de conservation et un contact.
 - [ ] Renseigner `DM_CONTACT`.
-- [ ] Choisir l'hébergement et la base de données.
+- [ ] Brancher la base de données dans Vercel (voir `README.md`). Sans elle, rien n'est gardé.
+- [ ] Poser la clé d'IA dans Vercel et y mettre un plafond de dépense.
+- [ ] Après les essais, ne plus jouer que par `/?test` : ces parties sont écartées des résultats.
 - [ ] Fixer par écrit le nombre de joueurs et la mesure principale. Idéalement, préenregistrer l'étude (OSF, gratuit).
 
 ## Pourquoi le joueur sait qu'il parle à une IA

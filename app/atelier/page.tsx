@@ -6,7 +6,7 @@ import { Entente, Pistolet, Soleil } from "../../composants/dessin/Decor.tsx";
 /** Planche de dessin, pour travailler les personnages. Absente en production. */
 export default function Atelier() {
   if (process.env.NODE_ENV === "production") notFound();
-  const humeurs: Humeur[] = ["neutre", "parle", "pense", "content", "fache", "surpris", "bouche"];
+  const humeurs: Humeur[] = ["neutre", "parle", "pense", "content", "fache", "surpris", "triste", "bouche"];
   return (
     <main style={{ background: "#8fdbf5", display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 10, padding: 10 }}>
       {humeurs.map((h) => (

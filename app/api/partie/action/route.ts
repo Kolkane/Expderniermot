@@ -8,7 +8,7 @@ import type { Partie } from "../../../../lib/types.ts";
 
 const ACTIONS: Record<string, (p: Partie, corps: Record<string, unknown>, maintenant: number) => void> = {
   camp: (p, c) => regles.choisirCamp(p, c.camp as "pour" | "contre"),
-  demarrer: (p, _c, t) => regles.demarrer(p, sujet(p.sujetId).discours[autre(p.camp!)].ouverture, t),
+  demarrer: (p, _c, t) => regles.demarrer(p, `On ne va pas être d'accord, ${p.nom ?? "toi et moi"}. ${sujet(p.sujetId).discours[autre(p.camp!)].ouverture}`, t),
   amorce: (p, c, t) => regles.amorcer(p, c.duree as number, t),
   tirer: (p, _c, t) => regles.tirer(p, t),
   accord: (p, _c, t) => regles.chercherAccord(p, t),

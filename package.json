@@ -9,7 +9,7 @@
     "start": "next start",
     "types": "tsc --noEmit",
     "test": "node --test tests/regles.test.ts tests/resultats.test.ts",
-    "resultats": "node scripts/resultats.ts"
+    "resultats": "node --env-file-if-exists=.env.local scripts/resultats.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.19.0",

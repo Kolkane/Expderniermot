@@ -1,6 +1,6 @@
 # Dernier Mot
 
-Un jeu de débat de cinq minutes contre Jacquot, un perroquet qui a réponse à tout. C'est une intelligence artificielle. À la fin, on découvre quel oiseau on est quand on nous contredit.
+Un jeu de débat de cinq minutes contre Jacquot, un perroquet joué par une IA. À la fin, on découvre quel oiseau on est quand on nous contredit.
 
 Le protocole de l'étude est dans `ETUDE.md`. Ce dépôt doit rester privé tant que l'étude dure : un participant qui le lirait ne pourrait plus jouer.
 
@@ -11,11 +11,19 @@ npm install
 npm run dev        # http://localhost:3000
 ```
 
-Sans réglage, l'adversaire est **factice** : scripté, gratuit, sans réseau. Il sert à essayer le jeu, pas à mener l'étude.
+Sans clé d'IA, Jacquot est **scripté** : gratuit, sans réseau, il ne comprend que des mots-clés. Ces parties ne comptent pas dans l'étude.
 
 ## L'adversaire réel
 
-Copier `.env.example` en `.env.local`, puis y mettre `DM_ADVERSAIRE=claude` et une clé API. Chaque partie est alors facturée. `DM_PARTIES_MAX_JOUR` (40 par défaut) borne la dépense.
+Il suffit que `ANTHROPIC_API_KEY` existe : dans `.env.local` sur un poste, dans Settings > Environment Variables sur Vercel (puis redéployer). Chaque partie est alors facturée. `DM_PARTIES_MAX_JOUR` (40 par défaut) borne la dépense, `DM_MODELE` choisit le modèle (`claude-opus-5-5` par défaut). `DM_ADVERSAIRE=factice` revient au script sans retirer la clé.
+
+## En ligne
+
+Chaque push sur `main` redéploie. Pour que les parties soient gardées, il faut une base : dans Vercel, Storage > Upstash for Redis, puis la relier au projet. Elle pose elle-même ses variables (`KV_REST_API_URL`, `KV_REST_API_TOKEN`). Sans elle, le jeu marche mais oublie tout.
+
+Chaque personne ne joue qu'une fois. Pour rejouer à volonté sans fausser l'étude, ouvrir le site avec `/?test` au bout de l'adresse.
+
+Pour lire les résultats en ligne, copier les deux variables de la base dans `.env.local`, puis `npm run resultats`.
 
 ## Commandes
 
@@ -24,14 +32,14 @@ Copier `.env.example` en `.env.local`, puis y mettre `DM_ADVERSAIRE=claude` et u
 | `npm test` | Vérifie les règles du jeu et les calculs |
 | `npm run types` | Vérifie les types |
 | `npm run resultats` | Affiche les résultats de l'étude |
-| `npm run resultats -- --test` | Pareil, avec les parties factices |
+| `npm run resultats -- --test` | Pareil, avec les parties d'essai |
 
 ## Où est quoi
 
 - `lib/regles.ts` : les règles de la partie. Le serveur fait foi, le navigateur affiche.
 - `lib/sujets.ts` : les six sujets.
 - `lib/adversaire/consignes.ts` : ce que l'IA reçoit comme instructions.
-- `lib/stockage.ts` : une partie par fichier dans `donnees/parties/`, jamais dans git. À remplacer par une base avant un hébergement sans disque comme Vercel.
+- `lib/stockage.ts` : où vivent les parties. Une base Redis si elle est branchée, sinon un fichier par partie dans `donnees/parties/`, jamais dans git.
 - `composants/` : les écrans.
 - `composants/dessin/` : les oiseaux et le décor, dessinés en code. `/atelier` les montre tous (en développement seulement).
 - `composants/dessin/plumages.ts` : les neuf oiseaux de fin, leurs couleurs et leurs textes.

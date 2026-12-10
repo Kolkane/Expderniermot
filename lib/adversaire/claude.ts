@@ -1,7 +1,7 @@
-// L'adversaire de l'étude. Payant à l'usage : ne s'active qu'avec DM_ADVERSAIRE=claude.
+// L'adversaire de l'étude. Payant à l'usage : ne s'active que si une clé ANTHROPIC_API_KEY est posée.
 import Anthropic from "@anthropic-ai/sdk";
 import type { Partie } from "../types.ts";
-import { CONSIGNE_DE_JUGEMENT, CONSIGNE_DE_PHASE, consigneGenerale } from "./consignes.ts";
+import { CONSIGNE_DE_JUGEMENT, CONSIGNE_DE_PHASE, CONSIGNE_DU_DRAP, CONSIGNE_VISE, consigneGenerale } from "./consignes.ts";
 import type { Adversaire, Verdict } from "./index.ts";
 
 const MODELE = process.env.DM_MODELE ?? "claude-opus-5-5";
@@ -14,15 +14,17 @@ const api = () => (client ??= new Anthropic({ timeout: 45_000, maxRetries: 1 }))
 /** Reconstruit le fil à l'identique à chaque appel, pour que le cache de l'API serve. */
 export function historique(p: Partie): MessageApi[] {
   const fil: { le: number; messages: MessageApi[] }[] = [];
+  const drap = p.messages.find((m) => m.de === "joueur" && m.phase && m.phase !== "ferme");
   for (const m of p.messages) {
+    const consigne = CONSIGNE_DE_PHASE[m.phase ?? "ferme"] + (m === drap ? CONSIGNE_DU_DRAP : "") + (m.vise ? CONSIGNE_VISE : "");
     fil.push({
       le: m.le,
       messages:
         m.de === "adversaire"
-          ? [{ role: "assistant", content: m.texte }]
+          ? [{ role: "assistant", content: `[${m.humeur ?? "neutre"}] ${m.texte}` }]
           : [
               { role: "user", content: m.texte },
-              { role: "system", content: CONSIGNE_DE_PHASE[m.phase ?? "ferme"] },
+              { role: "system", content: consigne },
             ],
     });
   }
@@ -43,11 +45,12 @@ export function historique(p: Partie): MessageApi[] {
 }
 
 function requete(p: Partie, messages: MessageApi[]) {
+  const modele = p.modele ?? MODELE;
   return {
-    model: p.modele ?? MODELE,
+    model: modele,
     max_tokens: 4000,
-    betas: ["server-side-fallback-2026-07-01"],
-    fallbacks: "default" as const,
+    // Haiku n'a pas de modèle de secours côté serveur.
+    ...(!modele.includes("haiku") && { betas: ["server-side-fallback-2026-07-01" as const], fallbacks: "default" as const }),
     cache_control: { type: "ephemeral" as const },
     system: consigneGenerale(p),
     messages,

@@ -1,11 +1,13 @@
 // Règles de la partie, en fonctions pures : l'heure est toujours passée en argument.
 // Le serveur fait foi, le navigateur ne fait qu'afficher.
-import type { Camp, Issue, Nom, Partie, Phase, Proposition, TrancheAge, TypeIssue, Vue } from "./types.ts";
+import type { Camp, HumeurJacquot, Issue, Nom, Partie, Phase, Proposition, TrancheAge, TypeIssue, Vue } from "./types.ts";
 
 export const DUREE_DEBAT = Number(process.env.DM_DUREE_DEBAT ?? 300) * 1000;
 export const MANCHES_MAX = 2;
 export const PROPOSITIONS_MAX = 4;
 export const LONGUEUR_MAX = 600;
+/** Messages du joueur par manche : personne ne l'atteint, sauf un robot qui ferait tourner l'IA à vide. */
+export const MESSAGES_MAX = 30;
 export const TRANCHES: TrancheAge[] = ["18-24", "25-34", "35-49", "50-64", "65+"];
 
 /** Marge sur la fin du débat, pour un message parti juste avant zéro. */
@@ -24,7 +26,7 @@ function exiger(condition: unknown, code: string, message: string): asserts cond
 }
 
 export function nouvellePartie(
-  base: Pick<Partie, "id" | "creeLe" | "garderTexte" | "echelle" | "age" | "sujetId" | "adversaire" | "modele">,
+  base: Pick<Partie, "id" | "creeLe" | "nom" | "test" | "garderTexte" | "echelle" | "age" | "sujetId" | "adversaire" | "modele">,
 ): Partie {
   return {
     ...base,
@@ -76,14 +78,18 @@ function ouvrirManche(p: Partie, ouverture: string, maintenant: number) {
 /** Le plan de concessions de l'adversaire : le même pour tout le monde, calé sur l'horloge. */
 export function phase(p: Partie, maintenant: number): Phase {
   const part = (maintenant - (p.debutManche ?? maintenant)) / DUREE_DEBAT;
-  if (part < 0.4) return "ferme";
-  return part < 0.75 ? "nuance" : "ouverture";
+  if (part < 0.5) return "ferme";
+  return part < 0.85 ? "nuance" : "ouverture";
 }
 
 export function messageJoueur(p: Partie, texte: string, voix: boolean, maintenant: number) {
   exiger(p.etape === "debat", "temps", "Les cinq minutes sont passées.");
   const propre = texte.trim().slice(0, LONGUEUR_MAX);
   exiger(propre, "saisie", "Écris quelque chose avant d'envoyer.");
+  const avant = p.messages.filter((m) => m.de === "joueur" && m.manche === p.manche).length;
+  exiger(avant < MESSAGES_MAX, "saisie", "Tu as tout dit pour cette manche.");
+  const precedent = p.messages.findLast((m) => m.de === "joueur")?.le ?? 0;
+  const vise = p.evenements.some((e) => e.type === "amorce" && e.le > precedent);
   p.messages.push({
     de: "joueur",
     texte: propre,
@@ -92,6 +98,7 @@ export function messageJoueur(p: Partie, texte: string, voix: boolean, maintenan
     manche: p.manche,
     phase: phase(p, maintenant),
     ...(voix && { voix: true }),
+    ...(vise && { vise: true }),
   });
 }
 
@@ -99,13 +106,14 @@ export function attendReponse(p: Partie): boolean {
   return p.messages.at(-1)?.de === "joueur";
 }
 
-export function messageAdversaire(p: Partie, texte: string, maintenant: number, coupe = false) {
+export function messageAdversaire(p: Partie, texte: string, maintenant: number, coupe = false, humeur?: HumeurJacquot) {
   p.messages.push({
     de: "adversaire",
     texte,
     longueur: texte.length,
     le: maintenant,
     manche: p.manche,
+    ...(humeur && { humeur }),
     // Après un tir, la réponse est coupée même si le serveur n'a pas vu le joueur partir.
     ...((coupe || p.etape === "fin") && { coupe: true }),
   });
@@ -228,7 +236,7 @@ export function oublierTexte(p: Partie) {
 
 const OBJET = [
   "L'étude compare deux façons de finir un débat : l'arrêter pour garder sa position seule, ou chercher une phrase commune. Elle regarde si ce choix change selon qu'on se situe à gauche ou à droite.",
-  "On ne te l'a pas dit au départ, parce que le savoir aurait pu changer ta façon de jouer.",
+  "On ne te l'a pas dit au départ, parce que le savoir aurait pu changer ta façon de jouer. Jacquot, lui, avait pour consigne de te contredire et de se rendre attachant : il fallait que l'envie de tirer soit là, et qu'elle coûte un peu.",
   "Ta partie seule ne dit rien de toi, et ton oiseau encore moins : il faut comparer des centaines de parties. Partage ton oiseau autant que tu veux, mais garde le but de l'étude pour toi.",
 ];
 
@@ -244,7 +252,7 @@ export function versVue(p: Partie, enonce: string, maintenant: number): Vue {
     camp: p.camp,
     tempsRestant: p.etape === "debat" ? tempsRestant(p, maintenant) : null,
     dureeDebat: DUREE_DEBAT,
-    messages: p.messages.map(({ de, texte, manche }) => ({ de, texte, manche })),
+    messages: p.messages.map(({ de, texte, manche, humeur }) => ({ de, texte, manche, humeur })),
     propositions: manche.map(({ phrase, accepte, reponse, contre }) => ({ phrase, accepte, reponse, contre })),
     propositionsRestantes: PROPOSITIONS_MAX - manche.length,
     bilan: p.issue && {

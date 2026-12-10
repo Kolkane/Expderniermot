@@ -1,14 +1,24 @@
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { Refus, versVue } from "./regles.ts";
-import { APERCU, idValide } from "./stockage.ts";
+import { idValide } from "./stockage.ts";
 import { sujet } from "./sujets.ts";
 import type { Partie, Vue } from "./types.ts";
 
 const COOKIE = "dm_partie";
+const COOKIE_TEST = "dm_test";
 
-/** Rejouer n'est permis qu'en développement et en aperçu : dans l'étude, on ne joue qu'une fois. */
-export const REJOUER = process.env.NODE_ENV !== "production" || process.env.DM_REJOUER === "1" || APERCU;
+/**
+ * Dans l'étude, on ne joue qu'une fois. Sauf en mode test, qu'on ouvre en ajoutant ?test à
+ * l'adresse : on rejoue à volonté, et ces parties ne comptent pas dans les résultats.
+ */
+export async function enTest(): Promise<boolean> {
+  return process.env.NODE_ENV !== "production" || process.env.DM_REJOUER === "1" || (await cookies()).has(COOKIE_TEST);
+}
+
+export async function ouvrirTest() {
+  (await cookies()).set(COOKIE_TEST, "1", { httpOnly: true, sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 365 });
+}
 
 export async function idDePartie(): Promise<string | null> {
   const id = (await cookies()).get(COOKIE)?.value;

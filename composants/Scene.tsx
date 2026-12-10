@@ -29,13 +29,16 @@ export function Perchoir({ children }: { children: ReactNode }) {
   );
 }
 
+/** Pas de ligne qui commence par un point d'interrogation ou un guillemet. */
+const insecable = (t: string) => t.replace(/ (?=[?!:;»])/g, "\u00a0").replace(/« /g, "«\u00a0");
+
 type BulleProps = { de: "joueur" | "adversaire"; muet?: boolean; className?: string; children: ReactNode };
 
 export function Bulle({ de, muet, className = "", children }: BulleProps) {
   return (
     <div className={`bulle ${de} ${className}`} aria-hidden={muet}>
       <span className="cache">{de === "joueur" ? "Toi :" : "Jacquot :"} </span>
-      {children}
+      {typeof children === "string" ? insecable(children) : children}
     </div>
   );
 }

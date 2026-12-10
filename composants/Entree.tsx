@@ -8,7 +8,7 @@ import { caquet, clic } from "./son.ts";
 
 const AGES: TrancheAge[] = ["18-24", "25-34", "35-49", "50-64", "65+"];
 
-const VANTARDISES = ["Je parie que j'ai raison.", "Vas-y, contredis-moi pour voir.", "J'ai réponse à tout. Enfin, presque."];
+const VANTARDISES = ["Je parie que j'ai raison.", "Vas-y, contredis-moi pour voir.", "Moi, changer d'avis ? Jamais."];
 const CHATOUILLES = ["Hé ! Bas les pattes.", "Encore une fois et je mords.", "On débat ou on se chatouille ?", "Cot cot. Pardon, mauvais rôle."];
 
 function useHautDePage() {
@@ -32,7 +32,7 @@ function useHumeur(): [Humeur, (h: Humeur, duree: number) => void] {
   ];
 }
 
-export function Accueil({ apercu, jouer }: { apercu: boolean; jouer: () => void }) {
+export function Accueil({ jouer }: { jouer: () => void }) {
   const [tour, setTour] = useState(0);
   const [replique, setReplique] = useState(VANTARDISES[0]);
   const [humeur, prendre] = useHumeur();
@@ -69,8 +69,7 @@ export function Accueil({ apercu, jouer }: { apercu: boolean; jouer: () => void 
           >
             Jouer
           </button>
-          <p>Cinq minutes de débat avec Jacquot, une IA qui a réponse à tout.</p>
-          {apercu && <p className="apercu">Version d'essai : pour l'instant, Jacquot récite. Rien n'est gardé.</p>}
+          <p>Cinq minutes de débat avec Jacquot.</p>
         </div>
       }
     >
@@ -199,54 +198,89 @@ export function Plumes({ plumage, choisir, suite }: PlumesProps) {
   );
 }
 
-export function Echelle({ plumage, suite }: { plumage: ClePlumage; suite: (n: number | null) => void }) {
-  const [place, setPlace] = useState<number | null | undefined>(undefined);
-  const pose = typeof place === "number";
+const MILIEU = 5;
+
+/** Ce qu'entend une personne qui ne voit pas le curseur. */
+function dire(place: number): string {
+  if (place >= 4.5 && place <= 5.5) return "Au centre";
+  const bord = place < MILIEU ? "gauche" : "droite";
+  const ecart = Math.abs(place - MILIEU);
+  return ecart > 4 ? `Tout à ${bord}` : ecart > 2 ? `À ${bord}` : `Plutôt à ${bord}`;
+}
+
+/** La position politique : un curseur sans chiffre. L'oiseau vole tant qu'on ne l'a pas posé. */
+export function Curseur({ plumage, suite }: { plumage: ClePlumage; suite: (place: number | null) => void }) {
+  const [place, setPlace] = useState<number | null>(null);
+  const [vole, setVole] = useState(true);
+  const [versGauche, setVersGauche] = useState(false);
+  const atterrissage = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(atterrissage.current), []);
   useHautDePage();
 
-  function choisir(n: number | null) {
-    caquet();
+  function glisser(vers: number) {
+    const n = Math.min(10, Math.max(0, vers));
+    const avant = place ?? MILIEU;
+    if (n !== avant) setVersGauche(n < avant);
+    if (Math.round(n) !== Math.round(avant)) caquet();
     setPlace(n);
+    setVole(true);
+    clearTimeout(atterrissage.current);
+    atterrissage.current = setTimeout(() => setVole(false), 250);
   }
 
   return (
     <Scene
-      className="question echelle"
+      className="question placement"
       sol={
         <form
           onSubmit={(e) => {
             e.preventDefault();
             clic();
-            if (place !== undefined) suite(place);
+            if (place !== null) suite(place);
           }}
         >
-          <fieldset className="regle">
-            <legend className="cache">Ta position, de 0 (gauche) à 10 (droite)</legend>
-            {Array.from({ length: 11 }, (_, n) => (
-              <label key={n}>
-                <input type="radio" name="place" className="cache" checked={place === n} onChange={() => choisir(n)} />
-                <span>{n}</span>
-              </label>
-            ))}
-          </fieldset>
+          <input
+            type="range"
+            className={`curseur ${place === null ? "intact" : ""}`}
+            aria-label="Ta position, de la gauche à la droite"
+            aria-valuetext={place === null ? "Pas encore posé" : dire(place)}
+            min={0}
+            max={10}
+            step={0.1}
+            value={place ?? MILIEU}
+            onPointerDown={() => place === null && glisser(MILIEU)}
+            onChange={(e) => glisser(Number(e.target.value))}
+            onKeyDown={(e) => {
+              const pas = { ArrowLeft: -0.5, ArrowDown: -0.5, ArrowRight: 0.5, ArrowUp: 0.5, " ": 0 }[e.key];
+              if (pas === undefined) return;
+              e.preventDefault();
+              glisser((place ?? MILIEU) + pas);
+            }}
+          />
           <div className="bornes" aria-hidden="true">
             <span>Gauche</span>
             <span>Droite</span>
           </div>
-          <label className="nulle-part">
-            <input type="radio" name="place" className="cache" checked={place === null} onChange={() => choisir(null)} />
-            <span>Je ne me pose pas</span>
-          </label>
-          <button className="bouton corail large" disabled={place === undefined}>
+          <button className="bouton corail large" disabled={place === null}>
             C'est ma place
+          </button>
+          <button
+            type="button"
+            className="bouton blanc petit sans-place"
+            onClick={() => {
+              clic();
+              suite(null);
+            }}
+          >
+            Je ne me pose pas
           </button>
         </form>
       }
     >
       <Titre>En politique, tu te poses où ?</Titre>
       <Perchoir>
-        <div className={`sauteur ${pose ? "" : "vol"}`} style={{ "--place": pose ? place : 5 } as CSSProperties}>
-          <Oiseau key={String(place)} plumage={PLUMAGES[plumage]} miroir={pose && place > 5} className="bond" />
+        <div className={`sauteur ${vole ? "vol" : ""}`} style={{ "--part": (place ?? MILIEU) / 10 } as CSSProperties}>
+          <Oiseau plumage={PLUMAGES[plumage]} miroir={versGauche} />
         </div>
       </Perchoir>
     </Scene>
@@ -280,7 +314,7 @@ export function Age({ plumage, suite }: { plumage: ClePlumage; suite: (age: stri
         </div>
       }
     >
-      <Titre>Et tu as quel âge ? Moi six mois, mais je suis en avance.</Titre>
+      <Titre>Et tu as quel âge, {PLUMAGES[plumage].nom} ? Moi six mois, mais je suis en avance.</Titre>
       <Perchoir>
         <div className="perche">
           <Oiseau plumage={JACQUOT} />

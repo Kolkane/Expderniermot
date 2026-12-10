@@ -7,6 +7,9 @@ export type TypeIssue = "tir" | "accord" | "desaccord";
 /** L'oiseau que le joueur découvre à la fin, d'après sa façon de jouer. */
 export type Nom = "aigle" | "faucon" | "pivert" | "coucou" | "colombe" | "rougegorge" | "perroquet" | "pigeon" | "coq";
 
+/** La tête que fait Jacquot. */
+export type HumeurJacquot = "neutre" | "content" | "fache" | "surpris" | "triste";
+
 export type Message = {
   de: "joueur" | "adversaire";
   texte: string;
@@ -16,6 +19,9 @@ export type Message = {
   /** Consigne de jeu donnée à l'adversaire au moment du message du joueur. */
   phase?: Phase;
   voix?: boolean;
+  /** Le joueur a visé Jacquot, puis s'est ravisé, juste avant d'écrire. */
+  vise?: boolean;
+  humeur?: HumeurJacquot;
   /** L'adversaire a été interrompu avant la fin de sa phrase. */
   coupe?: boolean;
 };
@@ -57,7 +63,11 @@ export type Partie = {
   id: string;
   creeLe: number;
   garderTexte: boolean;
-  /** 0 = gauche, 10 = droite, null = ne se situe pas. */
+  /** Nom de l'oiseau du joueur : Jacquot l'appelle comme ça. */
+  nom: string | null;
+  /** Partie d'essai, à écarter de l'étude. */
+  test: boolean;
+  /** Place du curseur : 0 = gauche, 10 = droite, au dixième près. null = ne se situe pas. */
   echelle: number | null;
   age: TrancheAge;
   sujetId: string;
@@ -88,7 +98,7 @@ export type Vue = {
   camp: Camp | null;
   tempsRestant: number | null;
   dureeDebat: number;
-  messages: { de: "joueur" | "adversaire"; texte: string; manche: number }[];
+  messages: Pick<Message, "de" | "texte" | "manche" | "humeur">[];
   propositions: Pick<Proposition, "phrase" | "accepte" | "reponse" | "contre">[];
   propositionsRestantes: number;
   bilan: Bilan | null;
@@ -110,7 +120,5 @@ export type Reglages = {
   /** Les messages partent chez un fournisseur d'IA : à dire dans le consentement. */
   fournisseur: string | null;
   rejouer: boolean;
-  /** Version de démonstration : adversaire scripté, rien n'est conservé. */
-  apercu: boolean;
   dureeDebat: number;
 };
