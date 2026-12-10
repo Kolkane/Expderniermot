@@ -4,7 +4,7 @@ import type { Partie } from "../types.ts";
 import { CONSIGNE_DE_JUGEMENT, CONSIGNE_DE_PHASE, CONSIGNE_DU_DRAP, CONSIGNE_VISE, consigneGenerale } from "./consignes.ts";
 import type { Adversaire, Verdict } from "./index.ts";
 
-const MODELE = process.env.DM_MODELE ?? "claude-opus-5-5";
+const MODELE = process.env.DM_MODELE ?? "claude-haiku-5-5";
 
 type MessageApi = Anthropic.Beta.BetaMessageParam;
 

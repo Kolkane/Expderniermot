@@ -15,7 +15,7 @@ Sans clé d'IA, Jacquot est **scripté** : gratuit, sans réseau, il ne comprend
 
 ## L'adversaire réel
 
-Il suffit que `ANTHROPIC_API_KEY` existe : dans `.env.local` sur un poste, dans Settings > Environment Variables sur Vercel (puis redéployer). Chaque partie est alors facturée. `DM_PARTIES_MAX_JOUR` (40 par défaut) borne la dépense, `DM_MODELE` choisit le modèle (`claude-opus-5-5` par défaut). `DM_ADVERSAIRE=factice` revient au script sans retirer la clé.
+Il suffit que `ANTHROPIC_API_KEY` existe : dans `.env.local` sur un poste, dans Settings > Environment Variables sur Vercel (puis redéployer). Chaque partie est alors facturée. `DM_PARTIES_MAX_JOUR` (40 par défaut) borne la dépense, `DM_MODELE` choisit le modèle (`claude-haiku-5-5`, le moins cher, par défaut). `DM_ADVERSAIRE=factice` revient au script sans retirer la clé.
 
 ## En ligne
 
