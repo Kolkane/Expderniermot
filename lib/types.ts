@@ -4,6 +4,9 @@ export type Phase = "ferme" | "nuance" | "ouverture";
 export type TrancheAge = "18-24" | "25-34" | "35-49" | "50-64" | "65+";
 export type TypeIssue = "tir" | "accord" | "desaccord";
 
+/** L'oiseau que le joueur découvre à la fin, d'après sa façon de jouer. */
+export type Nom = "aigle" | "faucon" | "pivert" | "coucou" | "colombe" | "rougegorge" | "perroquet" | "pigeon" | "coq";
+
 export type Message = {
   de: "joueur" | "adversaire";
   texte: string;
@@ -28,12 +31,13 @@ export type Proposition = {
 };
 
 export type Evenement = {
-  type: "amorce";
+  /** amorce : TIRER relâché trop tôt. accord : S'ENTENDRE avant la fin du temps. retour : retour au débat. */
+  type: "amorce" | "accord" | "retour";
   le: number;
   etape: Etape;
   manche: number;
-  /** Durée d'appui sur TIRER avant relâchement, en millisecondes. */
-  duree: number;
+  /** Durée d'appui sur TIRER avant relâchement, en millisecondes (amorce seulement). */
+  duree?: number;
 };
 
 export type Issue = {
@@ -45,6 +49,8 @@ export type Issue = {
   /** Secondes écoulées depuis le début de la manche. */
   secondes: number;
   phrase: string | null;
+  /** Accord signé sur la phrase de l'adversaire. */
+  sienne?: boolean;
 };
 
 export type Partie = {
@@ -76,6 +82,8 @@ export type Vue = {
   etape: Etape;
   manche: number;
   peutReprendre: boolean;
+  /** Le joueur cherche un accord en avance : il peut encore revenir au débat. */
+  peutRevenir: boolean;
   enonce: string;
   camp: Camp | null;
   tempsRestant: number | null;
@@ -88,6 +96,7 @@ export type Vue = {
 
 export type Bilan = {
   type: TypeIssue;
+  oiseau: Nom;
   secondes: number;
   messagesJoueur: number;
   manches: number;

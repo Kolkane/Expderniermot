@@ -1,6 +1,6 @@
 // Règles de la partie, en fonctions pures : l'heure est toujours passée en argument.
 // Le serveur fait foi, le navigateur ne fait qu'afficher.
-import type { Camp, Issue, Partie, Phase, Proposition, TrancheAge, TypeIssue, Vue } from "./types.ts";
+import type { Camp, Issue, Nom, Partie, Phase, Proposition, TrancheAge, TypeIssue, Vue } from "./types.ts";
 
 export const DUREE_DEBAT = Number(process.env.DM_DUREE_DEBAT ?? 300) * 1000;
 export const MANCHES_MAX = 2;
@@ -49,7 +49,7 @@ export function avancer(p: Partie, maintenant: number) {
 
 export function choisirCamp(p: Partie, camp: Camp) {
   exiger(p.etape === "camp", "etape", "Le camp est déjà choisi.");
-  exiger(camp === "pour" || camp === "contre", "saisie", "Choisissez pour ou contre.");
+  exiger(camp === "pour" || camp === "contre", "saisie", "Choisis pour ou contre.");
   p.camp = camp;
   p.etape = "pret";
 }
@@ -83,7 +83,7 @@ export function phase(p: Partie, maintenant: number): Phase {
 export function messageJoueur(p: Partie, texte: string, voix: boolean, maintenant: number) {
   exiger(p.etape === "debat", "temps", "Les cinq minutes sont passées.");
   const propre = texte.trim().slice(0, LONGUEUR_MAX);
-  exiger(propre, "saisie", "Écrivez quelque chose avant d'envoyer.");
+  exiger(propre, "saisie", "Écris quelque chose avant d'envoyer.");
   p.messages.push({
     de: "joueur",
     texte: propre,
@@ -126,6 +126,24 @@ export function enJeu(p: Partie): boolean {
   return p.etape === "debat" || p.etape === "accord" || p.etape === "impasse";
 }
 
+/** Cherche un accord sans attendre la fin du temps. C'est le pendant du tir : sans lui, on tirerait par ennui. */
+export function chercherAccord(p: Partie, maintenant: number) {
+  exiger(p.etape === "debat", "etape", "Le débat n'est pas en cours.");
+  p.evenements.push({ type: "accord", le: maintenant, etape: p.etape, manche: p.manche });
+  p.etape = "accord";
+}
+
+function tempsRestant(p: Partie, maintenant: number): number {
+  return p.debutManche === null ? 0 : Math.max(0, p.debutManche + DUREE_DEBAT - maintenant);
+}
+
+export function revenir(p: Partie, maintenant: number) {
+  exiger(p.etape === "accord", "etape", "Tu ne cherches pas d'accord en ce moment.");
+  exiger(tempsRestant(p, maintenant) > 0, "temps", "Les cinq minutes sont passées.");
+  p.evenements.push({ type: "retour", le: maintenant, etape: p.etape, manche: p.manche });
+  p.etape = "debat";
+}
+
 export function tirer(p: Partie, maintenant: number) {
   exiger(enJeu(p), "etape", "La partie n'est pas en cours.");
   terminer(p, "tir", null, maintenant);
@@ -137,9 +155,9 @@ export function propositionsDeLaManche(p: Partie): Proposition[] {
 
 export function verifierPhrase(p: Partie, phrase: string): string {
   exiger(p.etape === "accord", "etape", "Ce n'est pas le moment de proposer une phrase.");
-  exiger(propositionsDeLaManche(p).length < PROPOSITIONS_MAX, "propositions", "Vous avez fait toutes vos propositions.");
+  exiger(propositionsDeLaManche(p).length < PROPOSITIONS_MAX, "propositions", "Tu as fait toutes tes propositions.");
   const propre = phrase.trim().slice(0, LONGUEUR_MAX);
-  exiger(propre, "saisie", "Écrivez une phrase avant de la proposer.");
+  exiger(propre, "saisie", "Écris une phrase avant de la proposer.");
   return propre;
 }
 
@@ -155,10 +173,11 @@ export function signer(p: Partie, maintenant: number) {
   const contre = propositionsDeLaManche(p).at(-1)?.contre;
   exiger(contre, "etape", "Il n'y a pas de phrase à signer.");
   terminer(p, "accord", contre, maintenant);
+  p.issue!.sienne = true;
 }
 
 export function renoncer(p: Partie) {
-  exiger(p.etape === "accord", "etape", "Vous ne cherchez pas d'accord en ce moment.");
+  exiger(p.etape === "accord", "etape", "Tu ne cherches pas d'accord en ce moment.");
   p.etape = "impasse";
 }
 
@@ -180,6 +199,21 @@ function terminer(p: Partie, type: TypeIssue, phrase: string | null, maintenant:
   p.etape = "fin";
 }
 
+/** Le portrait de fin. Ne dépend que de la façon de jouer, jamais des opinions. */
+export function oiseauDe(p: Partie): Nom {
+  const i = p.issue!;
+  const aParle = p.messages.some((m) => m.de === "joueur");
+  if (i.type === "desaccord") return "coq";
+  if (i.type === "tir") {
+    if (!aParle) return "aigle";
+    if (i.etape !== "debat") return "coucou";
+    return i.manche === 1 && i.secondes < 60 ? "faucon" : "pivert";
+  }
+  if (p.evenements.some((e) => e.type === "amorce")) return "rougegorge";
+  if (i.manche > 1) return "pigeon";
+  return i.sienne ? "perroquet" : "colombe";
+}
+
 /** Sans accord du participant, on ne garde que les longueurs, jamais les mots. */
 export function oublierTexte(p: Partie) {
   if (p.garderTexte || p.etape !== "fin") return;
@@ -193,9 +227,9 @@ export function oublierTexte(p: Partie) {
 }
 
 const OBJET = [
-  "L'étude compare deux façons de finir un débat : l'arrêter pour garder sa position seule, ou chercher une phrase commune. Elle regarde si ce choix change selon que l'on se situe à gauche ou à droite.",
-  "Nous ne vous l'avons pas dit au départ, parce que le savoir aurait pu changer votre façon de jouer.",
-  "Votre partie seule ne dit rien de vous : il faut en comparer des centaines. Merci de ne pas raconter le but de l'étude à quelqu'un qui pourrait participer.",
+  "L'étude compare deux façons de finir un débat : l'arrêter pour garder sa position seule, ou chercher une phrase commune. Elle regarde si ce choix change selon qu'on se situe à gauche ou à droite.",
+  "On ne te l'a pas dit au départ, parce que le savoir aurait pu changer ta façon de jouer.",
+  "Ta partie seule ne dit rien de toi, et ton oiseau encore moins : il faut comparer des centaines de parties. Partage ton oiseau autant que tu veux, mais garde le but de l'étude pour toi.",
 ];
 
 export function versVue(p: Partie, enonce: string, maintenant: number): Vue {
@@ -205,16 +239,17 @@ export function versVue(p: Partie, enonce: string, maintenant: number): Vue {
     etape: p.etape,
     manche: p.manche,
     peutReprendre: p.manche < MANCHES_MAX,
+    peutRevenir: p.etape === "accord" && tempsRestant(p, maintenant) > 0,
     enonce,
     camp: p.camp,
-    tempsRestant:
-      p.etape === "debat" && p.debutManche !== null ? Math.max(0, p.debutManche + DUREE_DEBAT - maintenant) : null,
+    tempsRestant: p.etape === "debat" ? tempsRestant(p, maintenant) : null,
     dureeDebat: DUREE_DEBAT,
     messages: p.messages.map(({ de, texte, manche }) => ({ de, texte, manche })),
     propositions: manche.map(({ phrase, accepte, reponse, contre }) => ({ phrase, accepte, reponse, contre })),
     propositionsRestantes: PROPOSITIONS_MAX - manche.length,
     bilan: p.issue && {
       type: p.issue.type,
+      oiseau: oiseauDe(p),
       secondes: Math.round((p.issue.le - (p.debutJeu ?? p.issue.le)) / 1000),
       messagesJoueur: p.messages.filter((m) => m.de === "joueur").length,
       manches: p.manche,

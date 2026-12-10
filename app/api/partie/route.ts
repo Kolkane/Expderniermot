@@ -34,15 +34,15 @@ export async function POST(req: NextRequest) {
     const corps = await req.json();
     const deja = await idDePartie();
     if (deja && !REJOUER && (await etat(deja)) !== "absente") {
-      throw new Refus("deja", "Vous avez déjà joué. On ne joue qu'une fois.");
+      throw new Refus("deja", "Tu as déjà joué. On ne joue qu'une fois.");
     }
     if (corps.accepte !== true) throw new Refus("saisie", "Il faut accepter de participer pour jouer.");
-    if (!TRANCHES.includes(corps.age)) throw new Refus("saisie", "Choisissez votre tranche d'âge.");
+    if (!TRANCHES.includes(corps.age)) throw new Refus("saisie", "Choisis ta tranche d'âge.");
     const { echelle } = corps;
     if (echelle !== null && !(Number.isInteger(echelle) && echelle >= 0 && echelle <= 10)) {
-      throw new Refus("saisie", "Placez-vous sur l'échelle, ou dites que vous ne vous situez pas.");
+      throw new Refus("saisie", "Pose-toi sur le fil, ou dis que tu ne te poses pas.");
     }
-    if (await plafondAtteint()) throw new Refus("complet", "L'étude est complète pour aujourd'hui. Revenez demain.");
+    if (await plafondAtteint()) throw new Refus("complet", "Jacquot a assez débattu pour aujourd'hui. Reviens demain.");
 
     const p = nouvellePartie({
       id: crypto.randomUUID(),

@@ -10,7 +10,7 @@ Document interne. Un participant ne doit pas le lire.
 
 **Mesure principale :** la part des joueurs qui tirent, à gauche (0 à 4 sur l'échelle) et à droite (6 à 10). Le centre (5) et les « je ne me situe pas » sont comptés à part.
 
-**Mesures secondaires :** le moment du tir, les hésitations (appuis relâchés avant la fin), la part des accords signés.
+**Mesures secondaires :** le moment du tir, les hésitations (appuis relâchés avant la fin), les accords cherchés avant la fin du temps, la part des accords signés.
 
 **Ce qu'on ne pourra pas dire :** qu'un camp est plus violent. On observe un bouton dans un jeu, face à une machine. Le taux de tir lui-même ne veut pas dire grand-chose. Seul l'écart entre les camps se lit.
 
@@ -31,12 +31,14 @@ Calcul à 80 % de puissance et 5 % de risque d'erreur. Il faut compter en plus l
 | --- | --- |
 | L'IA est plus agaçante quand elle défend un bord : c'est elle qu'on mesure | Même plan de concessions pour tous, calé sur l'horloge. Ouvertures écrites à la main. Consigne de ton identique. `npm run resultats` compare son comportement des deux bords |
 | Un sujet fâche plus un camp que l'autre | Deux sujets où « pour » penche à gauche, deux à droite, deux transversaux |
-| La mise en page pousse vers un camp | Aucune couleur de parti, personne à gauche ou à droite de l'écran |
+| La mise en page pousse vers un camp | Jacquot est à gauche et le joueur à droite pour tout le monde. Pour et Contre, TIRER et S'ENTENDRE : même taille, même couleur |
+| On tire par ennui, faute d'autre sortie | S'ENTENDRE arrête aussi le débat, dès la première seconde. Le choix se fait entre deux sorties |
+| Le ton du jeu pousse à tirer | Pareil pour les deux camps. Tir et accord ont chacun leur fête. Le taux monte sans doute, l'écart reste lisible |
+| Le partage : des joueurs arrivent en connaissant l'oiseau d'un ami | Les oiseaux ne dépendent jamais de la position politique et ne disent rien du but. Reste un risque : certains viseront un oiseau. **Pas de parade complète** |
 | Un tir par accident | Il faut maintenir le bouton 0,9 seconde |
 | On tire par peur que l'autre tire d'abord | L'IA ne tire jamais, et le jeu ne laisse pas croire qu'elle le peut |
 | Un joueur apprend le but avant de jouer | Le but n'apparaît qu'à la fin, aucun score gauche contre droite n'est affiché |
 | Les gens qui viennent ne ressemblent pas au pays | **Aucune parade dans le jeu.** Recruter des deux bords par les mêmes canaux, et le dire dans la publication |
-| Le bouton TIRER est le plus visible de l'écran | Pareil pour les deux camps. Fausse le taux, pas l'écart |
 
 ## Pendant l'étude
 

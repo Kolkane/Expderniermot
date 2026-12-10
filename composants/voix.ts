@@ -64,15 +64,3 @@ export function useDictee(recevoir: (texte: string) => void) {
 
   return { possible, ecoute, refus, basculer, couper };
 }
-
-export function lire(texte: string) {
-  if (!("speechSynthesis" in window)) return;
-  const u = new SpeechSynthesisUtterance(texte);
-  u.lang = "fr-FR";
-  speechSynthesis.cancel();
-  speechSynthesis.speak(u);
-}
-
-export function taire() {
-  if ("speechSynthesis" in window) speechSynthesis.cancel();
-}

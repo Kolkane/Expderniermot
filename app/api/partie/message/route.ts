@@ -17,7 +17,7 @@ export async function POST(req: NextRequest) {
     id = await exigerId();
     const corps = await req.json();
     if (Date.now() - (enCours.get(id) ?? 0) < EXPIRE) {
-      throw new regles.Refus("occupe", "Laissez votre adversaire finir.");
+      throw new regles.Refus("occupe", "Laisse Jacquot finir.");
     }
     enCours.set(id, Date.now());
     verrou = true;
@@ -65,7 +65,7 @@ export async function POST(req: NextRequest) {
     texte = premier.value;
   } catch (e) {
     await abandonner(e);
-    return Response.json({ erreur: "Votre adversaire n'a pas répondu.", code: "adversaire" }, { status: 502 });
+    return Response.json({ erreur: "Jacquot n'a pas répondu.", code: "adversaire" }, { status: 502 });
   }
 
   const flux = new ReadableStream<Uint8Array>({

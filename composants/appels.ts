@@ -8,7 +8,7 @@ export class ErreurJeu extends Error {
   }
 }
 
-const PANNE = "La connexion a échoué. Vérifiez votre réseau, puis réessayez.";
+const PANNE = "La connexion a échoué. Vérifie ton réseau, puis réessaie.";
 
 export async function demander(url: string, options: RequestInit = {}): Promise<Response> {
   let r: Response;
@@ -20,7 +20,7 @@ export async function demander(url: string, options: RequestInit = {}): Promise<
   }
   if (r.ok) return r;
   const corps = await r.json().catch(() => null);
-  throw new ErreurJeu(corps?.code ?? "panne", corps?.erreur ?? "Le serveur n'a pas répondu. Réessayez dans un instant.");
+  throw new ErreurJeu(corps?.code ?? "panne", corps?.erreur ?? "Le serveur n'a pas répondu. Réessaie dans un instant.");
 }
 
 export type Etat = { partie: Vue | null; retiree: boolean; reglages: Reglages };

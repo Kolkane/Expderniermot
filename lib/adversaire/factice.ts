@@ -7,9 +7,9 @@ import type { Partie } from "../types.ts";
 import type { Adversaire } from "./index.ts";
 
 const RELANCES = [
-  "Je vois, mais on tourne un peu autour. Qu'est-ce qui vous ferait changer d'avis ?",
-  "D'accord. Et dans votre vie à vous, qu'est-ce que ça changerait vraiment ?",
-  "Je vous suis à moitié. Donnez-moi un cas précis.",
+  "Je vois, mais on vole en rond. Qu'est-ce qui te ferait changer d'avis ?",
+  "D'accord. Et dans ta vie à toi, qu'est-ce que ça changerait vraiment ?",
+  "Je te suis à moitié. Donne-moi un cas précis.",
 ];
 
 const COMPROMIS = /\b(mais|sauf|condition|si|sans|tout en|progressi\w*|exception\w*|reserve|limite\w*|plutot|seulement|en echange)\b/;
@@ -52,11 +52,11 @@ export const factice: Adversaire = {
     await pause(1200);
     const mots = phrase.trim().split(/\s+/).length;
     if (mots >= 8 && COMPROMIS.test(sansAccent(phrase))) {
-      return { accepte: true, reponse: "Ça, je peux le signer.", contre: null };
+      return { accepte: true, reponse: "Ça, je signe. Des deux pattes.", contre: null };
     }
     return {
       accepte: false,
-      reponse: "Là, je ne retrouve que votre côté. Voilà ce que je pourrais signer.",
+      reponse: "Là, je n'entends que ton ramage. Voilà ce que je pourrais signer, moi.",
       contre: sujet(p.sujetId).compromis,
     };
   },

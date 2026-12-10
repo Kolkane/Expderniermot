@@ -1,6 +1,6 @@
 # Dernier Mot
 
-Un jeu de débat de cinq minutes contre une intelligence artificielle.
+Un jeu de débat de cinq minutes contre Jacquot, un perroquet qui a réponse à tout. C'est une intelligence artificielle. À la fin, on découvre quel oiseau on est quand on nous contredit.
 
 Le protocole de l'étude est dans `ETUDE.md`. Ce dépôt doit rester privé tant que l'étude dure : un participant qui le lirait ne pourrait plus jouer.
 
@@ -33,3 +33,6 @@ Copier `.env.example` en `.env.local`, puis y mettre `DM_ADVERSAIRE=claude` et u
 - `lib/adversaire/consignes.ts` : ce que l'IA reçoit comme instructions.
 - `lib/stockage.ts` : une partie par fichier dans `donnees/parties/`, jamais dans git. À remplacer par une base avant un hébergement sans disque comme Vercel.
 - `composants/` : les écrans.
+- `composants/dessin/` : les oiseaux et le décor, dessinés en code. `/atelier` les montre tous (en développement seulement).
+- `composants/dessin/plumages.ts` : les neuf oiseaux de fin, leurs couleurs et leurs textes.
+- `public/cartes/` : les images à partager. Ce sont des captures de `/atelier/post/<oiseau>` (1080 x 1350) et `/atelier/lien/<oiseau>` (1200 x 630), à refaire si un oiseau change.

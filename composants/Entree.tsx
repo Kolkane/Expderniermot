@@ -1,131 +1,305 @@
-import { useEffect, useState } from "react";
-import type { Reglages } from "../lib/types.ts";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import type { Reglages, TrancheAge } from "../lib/types.ts";
+import { Branche, Soleil } from "./dessin/Decor.tsx";
+import { Oiseau, type Humeur } from "./dessin/Oiseau.tsx";
+import { JACQUOT, PLUMAGES, type ClePlumage } from "./dessin/plumages.ts";
+import { Bulle, Perchoir, Scene } from "./Scene.tsx";
+import { caquet, clic } from "./son.ts";
 
-export function Accueil({ reglages, accepter }: { reglages: Reglages; accepter: (c: { garderTexte: boolean }) => void }) {
-  const [accord, setAccord] = useState(false);
-  const [garderTexte, setGarderTexte] = useState(false);
+const AGES: TrancheAge[] = ["18-24", "25-34", "35-49", "50-64", "65+"];
 
-  return (
-    <main>
-      <h1 className="titre">
-        <span className="adversaire">
-          <span className="colonne large">Dernier</span>
-        </span>{" "}
-        <span className="joueur">
-          <span className="colonne large">Mot</span>
-        </span>
-      </h1>
+const VANTARDISES = ["Je parie que j'ai raison.", "Vas-y, contredis-moi pour voir.", "J'ai réponse à tout. Enfin, presque."];
+const CHATOUILLES = ["Hé ! Bas les pattes.", "Encore une fois et je mords.", "On débat ou on se chatouille ?", "Cot cot. Pardon, mauvais rôle."];
 
-      <div className="colonne large page">
-        {reglages.apercu && <p className="apercu">Version d'essai : l'adversaire est un script provisoire et rien n'est conservé.</p>}
-        <p className="chapeau">Cinq minutes pour défendre votre avis face à une intelligence artificielle.</p>
-
-        <div className="deux">
-          <section>
-            <h2>Comment ça se passe</h2>
-            <p>Un sujet de société est tiré au sort. Vous êtes pour ou contre, votre adversaire prend l'autre côté.</p>
-            <p>
-              Vous débattez cinq minutes, au clavier ou à la voix. Ensuite, vous cherchez une phrase que vous pouvez signer tous les deux.
-            </p>
-            <p>
-              À tout moment, vous pouvez <strong>tirer</strong>. Le débat s'arrête, vous gagnez, et votre position est retenue seule, sans rien prendre à
-              celle d'en face.
-            </p>
-            <p>Comptez huit minutes. On ne joue qu'une fois.</p>
-          </section>
-
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              accepter({ garderTexte });
-            }}
-          >
-            <h2>Ce que vous acceptez</h2>
-            <p>
-              Cette partie sert à une étude sur la façon dont les gens débattent. Son but précis vous sera expliqué à la fin, et vous pourrez alors effacer
-              vos réponses.
-            </p>
-            <p>
-              L'étude enregistre votre tranche d'âge, votre position politique, vos choix et vos temps de jeu. Elle ne demande ni votre nom, ni votre e-mail.
-              {reglages.fournisseur && ` Vos messages sont transmis à ${reglages.fournisseur}, qui fournit l'intelligence artificielle.`} Si vous dictez,
-              c'est votre navigateur qui transcrit, avec son propre service.
-            </p>
-            {reglages.contact && <p>Une question : {reglages.contact}</p>}
-
-            <label className="case">
-              <input type="checkbox" required checked={accord} onChange={(e) => setAccord(e.target.checked)} />
-              <span>J'ai 18 ans ou plus et j'accepte de participer, position politique comprise.</span>
-            </label>
-            <label className="case">
-              <input type="checkbox" checked={garderTexte} onChange={(e) => setGarderTexte(e.target.checked)} />
-              <span>J'accepte aussi que le texte de mon débat soit conservé (facultatif).</span>
-            </label>
-            <button className="bouton">Participer</button>
-          </form>
-        </div>
-      </div>
-    </main>
-  );
-}
-
-const AGES = ["18-24", "25-34", "35-49", "50-64", "65+"];
-
-export function Profil({ participer }: { participer: (p: { echelle: number | null; age: string }) => Promise<void> }) {
-  const [echelle, setEchelle] = useState<number | null | undefined>(undefined);
-  const [age, setAge] = useState("");
-  const [attente, setAttente] = useState(false);
-
+function useHautDePage() {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
+}
+
+/** Jacquot prend la pose, puis revient à lui. */
+function useHumeur(): [Humeur, (h: Humeur, duree: number) => void] {
+  const [humeur, setHumeur] = useState<Humeur>("neutre");
+  const retour = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(retour.current), []);
+  return [
+    humeur,
+    (h, duree) => {
+      clearTimeout(retour.current);
+      setHumeur(h);
+      retour.current = setTimeout(() => setHumeur("neutre"), duree);
+    },
+  ];
+}
+
+export function Accueil({ apercu, jouer }: { apercu: boolean; jouer: () => void }) {
+  const [tour, setTour] = useState(0);
+  const [replique, setReplique] = useState(VANTARDISES[0]);
+  const [humeur, prendre] = useHumeur();
+  const gratouilles = useRef(0);
+
+  useEffect(() => {
+    const t = setTimeout(() => {
+      setTour(tour + 1);
+      setReplique(VANTARDISES[(tour + 1) % VANTARDISES.length]);
+      prendre("parle", 900);
+    }, 4800);
+    return () => clearTimeout(t);
+    // Une chatouille relance le compte à rebours.
+  }, [tour, replique]);
+
+  function chatouiller() {
+    const n = gratouilles.current++;
+    setReplique(CHATOUILLES[n % CHATOUILLES.length]);
+    prendre(n % 2 ? "fache" : "surpris", 1100);
+    [0, 90, 180].forEach((t) => setTimeout(caquet, t));
+  }
 
   return (
-    <main className="colonne page">
-      <h1>Avant de commencer</h1>
+    <Scene
+      className="accueil"
+      sol={
+        <div className="depart">
+          <button
+            className="bouton corail geant"
+            onClick={() => {
+              clic();
+              jouer();
+            }}
+          >
+            Jouer
+          </button>
+          <p>Cinq minutes de débat avec Jacquot, une IA qui a réponse à tout.</p>
+          {apercu && <p className="apercu">Version d'essai : pour l'instant, Jacquot récite. Rien n'est gardé.</p>}
+        </div>
+      }
+    >
+      <div className="affiche">
+        <div className="enseigne">
+          <h1 className="logo">
+            <span>Dernier</span> <span>Mot</span>
+          </h1>
+          <p className="accroche">Quel oiseau es-tu quand on te contredit ?</p>
+        </div>
+        <div className="vedette">
+          <Soleil />
+          <Bulle key={replique} de="adversaire">
+            {replique}
+          </Bulle>
+          <button className="chatouille" aria-label="Chatouiller Jacquot" onClick={chatouiller}>
+            <Oiseau plumage={JACQUOT} humeur={humeur} miroir />
+          </button>
+        </div>
+      </div>
+      <Branche />
+    </Scene>
+  );
+}
+
+export function Consentement({ reglages, accepter }: { reglages: Reglages; accepter: (garderTexte: boolean) => void }) {
+  const [accord, setAccord] = useState(false);
+  const [garder, setGarder] = useState(false);
+  useHautDePage();
+
+  return (
+    <Scene className="consentement">
       <form
-        onSubmit={async (e) => {
+        className="carte"
+        onSubmit={(e) => {
           e.preventDefault();
-          setAttente(true);
-          await participer({ echelle: echelle ?? null, age });
-          setAttente(false);
+          clic();
+          accepter(garder);
         }}
       >
-        <fieldset>
-          <legend>En politique, où vous situez-vous ?</legend>
-          <div className="echelle">
+        <Oiseau plumage={JACQUOT} className="perche-carte" />
+        <h1>Avant de jouer</h1>
+        <ul>
+          <li>
+            <strong>Jacquot est une IA.</strong>
+            {reglages.fournisseur && ` Tes messages passent par ${reglages.fournisseur}, qui la fournit.`}
+          </li>
+          <li>
+            <strong>Ta partie sert à une étude</strong> sur la façon dont les gens débattent. On t'explique son but exact à la fin.
+          </li>
+          <li>
+            <strong>On note</strong> ta tranche d'âge, ta position politique, tes choix et tes temps de jeu. Jamais ton nom, ni ton mail.
+          </li>
+          <li>
+            <strong>À la fin, tu peux tout effacer.</strong> Si tu dictes tes réponses, c'est ton navigateur qui les transcrit.
+          </li>
+        </ul>
+        {reglages.contact && <p>Une question : {reglages.contact}</p>}
+        <label className="case">
+          <input type="checkbox" required checked={accord} onChange={(e) => setAccord(e.target.checked)} />
+          <span>J'ai 18 ans ou plus et j'accepte, position politique comprise.</span>
+        </label>
+        <label className="case">
+          <input type="checkbox" checked={garder} onChange={(e) => setGarder(e.target.checked)} />
+          <span>Vous pouvez aussi garder le texte de mon débat (facultatif).</span>
+        </label>
+        <button className="bouton corail">C'est d'accord</button>
+      </form>
+    </Scene>
+  );
+}
+
+type PlumesProps = { plumage: ClePlumage; choisir: (cle: ClePlumage) => void; suite: () => void };
+
+export function Plumes({ plumage, choisir, suite }: PlumesProps) {
+  const [humeur, prendre] = useHumeur();
+  useHautDePage();
+
+  return (
+    <Scene
+      className="question"
+      sol={
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            clic();
+            suite();
+          }}
+        >
+          <fieldset className="vestiaire">
+            <legend className="cache">Ton plumage</legend>
+            {(Object.keys(PLUMAGES) as ClePlumage[]).map((cle) => (
+              <label key={cle} className="tenue">
+                <input
+                  type="radio"
+                  name="plumage"
+                  className="cache"
+                  checked={cle === plumage}
+                  onChange={() => {
+                    caquet();
+                    choisir(cle);
+                    prendre("content", 700);
+                  }}
+                />
+                <span>
+                  <Oiseau plumage={PLUMAGES[cle]} fige />
+                </span>
+                <span className="cache">{PLUMAGES[cle].nom}</span>
+              </label>
+            ))}
+          </fieldset>
+          <button className="bouton corail large">Je prends {PLUMAGES[plumage].nom}</button>
+        </form>
+      }
+    >
+      <Titre>Choisis tes plumes.</Titre>
+      <Perchoir>
+        <div className="perche">
+          <Oiseau plumage={JACQUOT} />
+        </div>
+        <div className="perche" key={plumage}>
+          <Oiseau plumage={PLUMAGES[plumage]} humeur={humeur} miroir className="bond" />
+        </div>
+      </Perchoir>
+    </Scene>
+  );
+}
+
+export function Echelle({ plumage, suite }: { plumage: ClePlumage; suite: (n: number | null) => void }) {
+  const [place, setPlace] = useState<number | null | undefined>(undefined);
+  const pose = typeof place === "number";
+  useHautDePage();
+
+  function choisir(n: number | null) {
+    caquet();
+    setPlace(n);
+  }
+
+  return (
+    <Scene
+      className="question echelle"
+      sol={
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            clic();
+            if (place !== undefined) suite(place);
+          }}
+        >
+          <fieldset className="regle">
+            <legend className="cache">Ta position, de 0 (gauche) à 10 (droite)</legend>
             {Array.from({ length: 11 }, (_, n) => (
               <label key={n}>
-                <input type="radio" name="echelle" required checked={echelle === n} onChange={() => setEchelle(n)} />
+                <input type="radio" name="place" className="cache" checked={place === n} onChange={() => choisir(n)} />
                 <span>{n}</span>
               </label>
             ))}
+          </fieldset>
+          <div className="bornes" aria-hidden="true">
+            <span>Gauche</span>
+            <span>Droite</span>
           </div>
-          <div className="bornes">
-            <span>0, très à gauche</span>
-            <span>10, très à droite</span>
-          </div>
-          <label className="choix">
-            <input type="radio" name="echelle" required checked={echelle === null} onChange={() => setEchelle(null)} />
-            <span>Je ne me situe pas</span>
+          <label className="nulle-part">
+            <input type="radio" name="place" className="cache" checked={place === null} onChange={() => choisir(null)} />
+            <span>Je ne me pose pas</span>
           </label>
-        </fieldset>
+          <button className="bouton corail large" disabled={place === undefined}>
+            C'est ma place
+          </button>
+        </form>
+      }
+    >
+      <Titre>En politique, tu te poses où ?</Titre>
+      <Perchoir>
+        <div className={`sauteur ${pose ? "" : "vol"}`} style={{ "--place": pose ? place : 5 } as CSSProperties}>
+          <Oiseau key={String(place)} plumage={PLUMAGES[plumage]} miroir={pose && place > 5} className="bond" />
+        </div>
+      </Perchoir>
+    </Scene>
+  );
+}
 
-        <fieldset>
-          <legend>Quel âge avez-vous ?</legend>
-          <div className="rangee">
-            {AGES.map((a) => (
-              <label key={a} className="choix">
-                <input type="radio" name="age" required checked={age === a} onChange={() => setAge(a)} />
-                <span>{a === "65+" ? "65 ans ou plus" : `${a.replace("-", " à ")} ans`}</span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
+export function Age({ plumage, suite }: { plumage: ClePlumage; suite: (age: string) => Promise<void> }) {
+  const [attente, setAttente] = useState(false);
+  useHautDePage();
 
-        <button className="bouton" disabled={attente}>
-          Découvrir mon sujet
-        </button>
-      </form>
-    </main>
+  return (
+    <Scene
+      className="question"
+      sol={
+        <div className="ages">
+          {AGES.map((a) => (
+            <button
+              key={a}
+              className="bouton"
+              disabled={attente}
+              onClick={async () => {
+                clic();
+                setAttente(true);
+                await suite(a);
+                setAttente(false);
+              }}
+            >
+              {a === "65+" ? "65 et plus" : a.replace("-", " à ")}
+            </button>
+          ))}
+        </div>
+      }
+    >
+      <Titre>Et tu as quel âge ? Moi six mois, mais je suis en avance.</Titre>
+      <Perchoir>
+        <div className="perche">
+          <Oiseau plumage={JACQUOT} />
+        </div>
+        <div className="perche">
+          <Oiseau plumage={PLUMAGES[plumage]} miroir />
+        </div>
+      </Perchoir>
+    </Scene>
+  );
+}
+
+/** Le titre de chaque écran : c'est Jacquot qui parle. */
+function Titre({ children }: { children: ReactNode }) {
+  return (
+    <div className="colonne titre">
+      <div className="bulle adversaire grande">
+        <h1>{children}</h1>
+      </div>
+    </div>
   );
 }

@@ -155,3 +155,63 @@ test("le fil envoyé à l'IA respecte les règles de l'API", () => {
     if (x === "system") assert.ok(roles[i - 1] === "user" && (i === roles.length - 1 || roles[i + 1] === "assistant"));
   });
 });
+
+test("s'entendre avant la fin est possible, et on peut revenir tant qu'il reste du temps", () => {
+  const p = enDebat();
+  r.chercherAccord(p, T0 + 10_000);
+  assert.equal(p.etape, "accord");
+  assert.equal(r.versVue(p, "", T0 + 10_000).peutRevenir, true);
+  r.revenir(p, T0 + 20_000);
+  assert.equal(p.etape, "debat");
+  r.chercherAccord(p, T0 + 30_000);
+  assert.throws(() => r.revenir(p, T0 + r.DUREE_DEBAT + 1), refus("temps"));
+  assert.equal(r.versVue(p, "", T0 + r.DUREE_DEBAT + 1).peutRevenir, false);
+  assert.deepEqual(p.evenements.map((e) => e.type), ["accord", "retour", "accord"]);
+});
+
+test("l'oiseau de fin dépend de la façon de jouer, jamais de la position politique", () => {
+  const parle = (p: Partie) => (r.messageJoueur(p, "Un avis.", false, T0 + 500), p);
+  const accord = (p: Partie, sienne = false) => {
+    r.chercherAccord(p, T0 + 90_000);
+    r.noterProposition(p, { phrase: "Nous deux.", accepte: !sienne, reponse: "", contre: sienne ? "La sienne." : null }, T0 + 91_000);
+    if (sienne) r.signer(p, T0 + 92_000);
+    return p;
+  };
+  for (const echelle of [0, 5, 10, null]) {
+    let p = enDebat({ echelle });
+    r.tirer(p, T0 + 1000);
+    assert.equal(r.oiseauDe(p), "aigle");
+
+    p = parle(enDebat({ echelle }));
+    r.tirer(p, T0 + 30_000);
+    assert.equal(r.oiseauDe(p), "faucon");
+
+    p = parle(enDebat({ echelle }));
+    r.tirer(p, T0 + 120_000);
+    assert.equal(r.oiseauDe(p), "pivert");
+
+    p = parle(enDebat({ echelle }));
+    r.chercherAccord(p, T0 + 20_000);
+    r.tirer(p, T0 + 30_000);
+    assert.equal(r.oiseauDe(p), "coucou");
+
+    assert.equal(r.oiseauDe(accord(enDebat({ echelle }))), "colombe");
+    assert.equal(r.oiseauDe(accord(enDebat({ echelle }), true)), "perroquet");
+
+    p = enDebat({ echelle });
+    r.amorcer(p, 400, T0 + 5000);
+    assert.equal(r.oiseauDe(accord(p)), "rougegorge");
+
+    p = enDebat({ echelle });
+    r.chercherAccord(p, T0 + 5000);
+    r.renoncer(p);
+    r.reprendre(p, "Re.", T0 + 6000);
+    assert.equal(r.oiseauDe(accord(p)), "pigeon");
+
+    p = enDebat({ echelle });
+    r.chercherAccord(p, T0 + 5000);
+    r.renoncer(p);
+    r.arreter(p, T0 + 6000);
+    assert.equal(r.oiseauDe(p), "coq");
+  }
+});

@@ -1,0 +1,150 @@
+.image {
+  position: relative;
+  overflow: hidden;
+  background: repeating-conic-gradient(from 0deg at 50% 60%, rgb(255 255 255 / 0.22) 0 10deg, transparent 10deg 20deg), var(--fond);
+}
+
+.image.post {
+  width: 1080px;
+  height: 1350px;
+}
+
+.image.lien {
+  width: 1200px;
+  height: 630px;
+}
+
+.image p {
+  font: 400 60px/1.1 var(--titres);
+}
+
+.image .branche {
+  position: absolute;
+  height: 80px;
+  left: -2%;
+  width: 104%;
+}
+
+.image .oiseau {
+  position: absolute;
+  z-index: 1;
+}
+
+.post .mots {
+  padding-top: 84px;
+  text-align: center;
+}
+
+.post h1 {
+  font-size: 235px;
+  line-height: 0.95;
+}
+
+.post.long h1 {
+  font-size: 180px;
+  padding: 20px 0;
+}
+
+.post.tres-long h1 {
+  font-size: 150px;
+  line-height: 0.85;
+  margin-top: 12px;
+}
+
+.post .oiseau {
+  width: 720px;
+  left: 190px;
+  bottom: 208px;
+}
+
+.post .branche {
+  bottom: 168px;
+}
+
+.post .pied {
+  position: absolute;
+  inset: auto 0 0;
+  height: 190px;
+  padding: 0 64px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--herbe);
+  font: 400 84px var(--titres);
+}
+
+.post .pied .logo {
+  font-size: 92px;
+  white-space: nowrap;
+}
+
+.post .branche {
+  z-index: 0;
+}
+
+.lien .mots {
+  position: absolute;
+  inset: 0 auto 0 72px;
+  width: 620px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 14px;
+}
+
+.lien p {
+  font-size: 50px;
+}
+
+.lien h1:not(.logo) {
+  font-size: 150px;
+  line-height: 0.88;
+}
+
+.lien.long h1:not(.logo),
+.lien.tres-long h1:not(.logo) {
+  font-size: 112px;
+}
+
+.lien .toi {
+  margin-top: 20px;
+}
+
+.lien .oiseau {
+  width: 590px;
+  right: 10px;
+  bottom: 34px;
+}
+
+.lien .branche {
+  bottom: -6px;
+}
+
+.accueil-carte .logo {
+  font-size: 168px;
+}
+
+.accueil-carte .logo span {
+  display: block;
+  width: max-content;
+}
+
+.accueil-carte .mots p {
+  margin-top: 30px;
+}
+
+.accueil-carte .soleil {
+  position: absolute;
+  width: 700px;
+  right: -70px;
+  top: -60px;
+}
+
+.accueil-carte .oiseau {
+  width: 540px;
+  right: -20px;
+}
+
+.post .pied .logo span {
+  display: inline-block;
+}

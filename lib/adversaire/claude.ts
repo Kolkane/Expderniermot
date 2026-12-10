@@ -39,7 +39,7 @@ export function historique(p: Partie): MessageApi[] {
   // Une consigne doit être suivie d'une réponse ou clore le fil. Un message resté sans
   // réponse perd donc la sienne.
   const propre = plat.filter((m, i) => m.role !== "system" || !plat[i + 1] || plat[i + 1].role === "assistant");
-  return [{ role: "user", content: "Le débat commence. À vous d'ouvrir." }, ...propre];
+  return [{ role: "user", content: "Le débat commence. À toi d'ouvrir." }, ...propre];
 }
 
 function requete(p: Partie, messages: MessageApi[]) {

@@ -11,6 +11,8 @@ const ACTIONS: Record<string, (p: Partie, corps: Record<string, unknown>, mainte
   demarrer: (p, _c, t) => regles.demarrer(p, sujet(p.sujetId).discours[autre(p.camp!)].ouverture, t),
   amorce: (p, c, t) => regles.amorcer(p, c.duree as number, t),
   tirer: (p, _c, t) => regles.tirer(p, t),
+  accord: (p, _c, t) => regles.chercherAccord(p, t),
+  revenir: (p, _c, t) => regles.revenir(p, t),
   signer: (p, _c, t) => regles.signer(p, t),
   renoncer: (p) => regles.renoncer(p),
   reprendre: (p, _c, t) => regles.reprendre(p, REPRISE, t),
