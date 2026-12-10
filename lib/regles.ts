@@ -224,8 +224,9 @@ export function oiseauDe(p: Partie): Nom {
 }
 
 /** Sans accord du participant, on ne garde que les longueurs, jamais les mots. */
-export function oublierTexte(p: Partie) {
-  if (p.garderTexte || p.etape !== "fin") return;
+/** `abandonnee` : la personne est partie en cours de jeu, il n'y aura pas de fin. */
+export function oublierTexte(p: Partie, abandonnee = false) {
+  if (p.garderTexte || (p.etape !== "fin" && !abandonnee)) return;
   for (const m of p.messages) m.texte = "";
   for (const x of p.propositions) {
     x.phrase = "";

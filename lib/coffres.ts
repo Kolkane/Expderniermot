@@ -18,6 +18,8 @@ export type Coffre = {
   toutes(): Promise<Fiche[]>;
   /** Les parties des dernières vingt-quatre heures. */
   compter(): Promise<number>;
+  /** Les parties laissées en plan depuis des heures, avec encore du texte qu'on n'a pas le droit de garder. */
+  abandonnees(): Promise<Partie[]>;
 };
 
 const JOUR = 24 * 3600;
@@ -72,6 +74,13 @@ export function postgres(adresse: string): Coffre {
       const { rows } = await demander("select count(*)::int as n from parties where creee > now() - interval '1 day'");
       return rows[0].n;
     },
+    async abandonnees() {
+      const { rows } = await demander(
+        `select fiche from parties where creee < now() - interval '6 hours' and fiche->>'garderTexte' = 'false'
+         and fiche @? '$.**.texte ? (@ != "")' limit 500`,
+      );
+      return rows.map((r) => r.fiche);
+    },
   };
 }
 
@@ -102,6 +111,7 @@ export function cacheDeVercel(): Coffre {
     },
     toutes: async () => [],
     compter,
+    abandonnees: async () => [],
   };
 }
 
@@ -140,6 +150,7 @@ export function fichiers(dossier: string): Coffre {
       const depuis = Date.now() - JOUR * 1000;
       return (await coffre.toutes()).filter((p) => "creeLe" in p && p.creeLe > depuis).length;
     },
+    abandonnees: async () => [],
   };
   return coffre;
 }

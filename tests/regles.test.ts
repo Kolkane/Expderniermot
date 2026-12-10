@@ -121,6 +121,17 @@ test("sans accord du joueur, plus un mot n'est conservé à la fin", () => {
   assert.equal(p.messages.at(-1)?.longueur, 6);
 });
 
+test("une partie abandonnée perd aussi son texte, sauf accord du joueur", () => {
+  for (const garderTexte of [false, true]) {
+    const p = enDebat({ garderTexte });
+    p.messages.push({ de: "joueur", texte: "SECRET", longueur: 6, le: T0, manche: 1 });
+    r.oublierTexte(p);
+    assert.ok(JSON.stringify(p).includes("SECRET"), "Jacquot en a besoin tant qu'on joue");
+    r.oublierTexte(p, true);
+    assert.equal(JSON.stringify(p).includes("SECRET"), garderTexte);
+  }
+});
+
 test("le navigateur ne reçoit rien qui trahisse l'étude avant la fin", () => {
   const p = enDebat();
   const avant = JSON.stringify(r.versVue(p, "Sujet", T0)).toLowerCase();

@@ -19,7 +19,9 @@ Il suffit que `ANTHROPIC_API_KEY` existe : dans `.env.local` sur un poste, dans 
 
 ## En ligne
 
-Chaque push sur `main` redéploie. Pour que les parties soient gardées, il faut une base : dans Vercel, Storage > Neon (Postgres), région Francfort, puis la relier au projet. Elle pose elle-même sa variable (`DATABASE_URL`). Sans elle, le jeu marche mais oublie tout.
+Chaque push sur `main` redéploie. Les parties vivent dans une base Neon (Postgres), à Francfort, reliée au projet depuis Vercel > Storage. Elle pose elle-même sa variable (`DATABASE_URL`). Sans elle, le jeu marche mais oublie tout.
+
+Chaque nuit, `/api/menage` efface le texte des parties abandonnées par quelqu'un qui n'a pas accepté qu'on le garde.
 
 Chaque personne ne joue qu'une fois. Pour rejouer à volonté sans fausser l'étude, ouvrir le site avec `/?test` au bout de l'adresse.
 

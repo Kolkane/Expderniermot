@@ -71,6 +71,18 @@ export async function etat(id: string): Promise<"absente" | "retiree" | "present
   });
 }
 
+/** Efface le texte des parties laissées en plan par quelqu'un qui n'a pas voulu qu'on le garde. */
+export async function menage(): Promise<number> {
+  const parties = await coffre.abandonnees();
+  for (const p of parties) {
+    const avant = p.rang;
+    p.rang += 1;
+    oublierTexte(p, true);
+    await coffre.ecrire(p, avant);
+  }
+  return parties.length;
+}
+
 /** Efface tout. Ne reste que l'identifiant, pour que la personne ne rejoue pas. */
 export function retirer(id: string) {
   return aTourDeRole(id, () => coffre.ecrire({ id, retiree: true }, null));

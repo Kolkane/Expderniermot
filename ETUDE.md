@@ -53,7 +53,7 @@ Ne pas toucher à `consignes.ts`, `sujets.ts`, `DM_MODELE` ni à l'interface. Un
 - [ ] Relire à froid, des deux bords, une dizaine de débats par sujet contre la vraie IA.
 - [ ] Faire relire le traitement des données. La position politique est une donnée sensible (RGPD, article 9) : il faut un responsable identifié, une durée de conservation et un contact.
 - [ ] Renseigner `DM_CONTACT`.
-- [ ] Brancher la base de données dans Vercel (voir `README.md`). Sans elle, rien n'est gardé.
+- [x] Brancher la base de données dans Vercel (Neon, Francfort, le 10/12/2026).
 - [ ] Poser la clé d'IA dans Vercel et y mettre un plafond de dépense.
 - [ ] Après les essais, ne plus jouer que par `/?test` : ces parties sont écartées des résultats.
 - [ ] Fixer par écrit le nombre de joueurs et la mesure principale. Idéalement, préenregistrer l'étude (OSF, gratuit).
