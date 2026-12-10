@@ -1,0 +1,628 @@
+/* Deux couleurs, une par débatteur. Un tir : celle du joueur couvre tout. Un accord : elles
+   se mélangent. Aucune n'évoque un parti (ni rouge, ni rose, ni vert, ni bleu, ni jaune vif),
+   et personne n'est placé à gauche ou à droite de l'écran : ce serait un biais de mesure. */
+:root {
+  --encre: #000;
+  --papier: #fff;
+  --adversaire: #cbd0cf;
+  --joueur: #e9b44c;
+  --melange: color-mix(in oklab, var(--adversaire), var(--joueur));
+  --marge: clamp(1.25rem, 5vw, 2.5rem);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--papier);
+  color: var(--encre);
+  font: 400 1.125rem/1.5 var(--archivo), sans-serif;
+}
+
+h1,
+h2,
+p,
+dl,
+dd,
+fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+h1,
+h2,
+legend {
+  font-stretch: 80%;
+  font-weight: 700;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: clamp(2rem, 6vw, 3rem);
+  letter-spacing: -0.01em;
+}
+
+h2 {
+  font-size: 1.5rem;
+}
+
+button,
+textarea,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid var(--encre);
+  outline-offset: 3px;
+}
+
+.colonne {
+  display: block;
+  width: 100%;
+  max-width: 46rem;
+  margin-inline: auto;
+  padding-inline: var(--marge);
+}
+
+.colonne.large {
+  max-width: 68rem;
+}
+
+.page {
+  display: grid;
+  gap: 1.25rem;
+  padding-block: clamp(2rem, 8vw, 5rem);
+}
+
+.page > h2 {
+  margin-top: 1.5rem;
+}
+
+.adversaire {
+  background: var(--adversaire);
+}
+
+.joueur {
+  background: var(--joueur);
+}
+
+/* Boutons */
+
+.bouton {
+  justify-self: start;
+  min-height: 3rem;
+  padding: 0.6rem 1.4rem;
+  border: 2px solid var(--encre);
+  border-radius: 0;
+  background: var(--encre);
+  color: var(--papier);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.bouton.clair {
+  background: transparent;
+  color: var(--encre);
+}
+
+.bouton.clair:hover:not(:disabled),
+.bouton.clair[aria-pressed="true"] {
+  background: var(--encre);
+  color: var(--papier);
+}
+
+.bouton:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.rangee {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.erreur {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 3;
+  padding: 1rem var(--marge);
+  background: var(--encre);
+  color: var(--papier);
+  text-align: center;
+}
+
+.note {
+  font-size: 0.9375rem;
+}
+
+/* Accueil */
+
+.titre {
+  font-size: clamp(5.5rem, 22vw, 13.5rem);
+  font-stretch: 62%;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 0.95;
+}
+
+.titre > span {
+  display: block;
+}
+
+.titre .colonne {
+  padding-bottom: 0.06em;
+}
+
+.apercu {
+  justify-self: start;
+  padding: 0.5rem 0.9rem;
+  border: 2px solid var(--encre);
+}
+
+.chapeau {
+  max-width: 24ch;
+  font-size: clamp(1.5rem, 4vw, 2.25rem);
+  font-stretch: 85%;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.deux {
+  display: grid;
+  gap: 3rem clamp(2rem, 6vw, 5rem);
+  margin-top: 1.5rem;
+}
+
+.deux > *,
+.page form {
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+}
+
+@media (min-width: 52rem) {
+  .deux {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.case {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.75rem;
+  align-items: start;
+  cursor: pointer;
+}
+
+.case input {
+  width: 1.5rem;
+  height: 1.5rem;
+  margin: 0.1rem 0 0;
+  accent-color: var(--encre);
+}
+
+.case.petite {
+  font-size: 0.9375rem;
+}
+
+.case.petite input {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+/* Profil */
+
+.page form {
+  gap: 2.5rem;
+}
+
+.deux form {
+  gap: 1rem;
+}
+
+fieldset {
+  min-width: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+
+legend {
+  margin-bottom: 0.75rem;
+  padding: 0;
+  font-size: 1.5rem;
+}
+
+.echelle {
+  display: grid;
+  grid-template-columns: repeat(11, 1fr);
+  border: 2px solid var(--encre);
+}
+
+.echelle label {
+  position: relative;
+  display: grid;
+  cursor: pointer;
+}
+
+.echelle label + label {
+  border-left: 1px solid var(--encre);
+}
+
+.echelle span {
+  display: grid;
+  place-items: center;
+  min-height: 3.25rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.choix {
+  justify-self: start;
+  position: relative;
+  cursor: pointer;
+}
+
+.choix span {
+  display: block;
+  padding: 0.6rem 1rem;
+  border: 2px solid var(--encre);
+}
+
+.echelle input,
+.choix input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.echelle label:hover span,
+.choix:hover span {
+  background: var(--adversaire);
+}
+
+.echelle input:checked + span,
+.choix input:checked + span {
+  background: var(--encre);
+  color: var(--papier);
+}
+
+.echelle input:focus-visible + span,
+.choix input:focus-visible + span {
+  outline: 3px solid var(--encre);
+  outline-offset: 3px;
+}
+
+.bornes {
+  display: flex;
+  justify-content: space-between;
+  margin-top: -0.25rem;
+  font-size: 0.9375rem;
+}
+
+/* Sujet */
+
+.enonce {
+  font-size: clamp(2.25rem, 8vw, 4.25rem);
+  font-stretch: 70%;
+  line-height: 1;
+  margin-bottom: 1rem;
+}
+
+/* Débat */
+
+.arene {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  height: 100dvh;
+  background: var(--adversaire);
+}
+
+.entete {
+  display: flex;
+  gap: 1.5rem;
+  align-items: start;
+  justify-content: space-between;
+  padding-block: 1rem 0.75rem;
+}
+
+.entete h1 {
+  font-size: clamp(1.125rem, 3.5vw, 1.5rem);
+}
+
+.entete p {
+  font-size: 0.9375rem;
+}
+
+.horloge {
+  flex: none;
+  width: 5.5rem;
+  font-size: 2.75rem;
+  font-stretch: 70%;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 0.95;
+  text-align: right;
+}
+
+/* La mèche : elle raccourcit avec le temps qui reste. */
+.horloge::after {
+  content: "";
+  display: block;
+  height: 4px;
+  margin-top: 0.3rem;
+  background: var(--encre);
+  transform: scaleX(var(--part));
+  transform-origin: right;
+}
+
+.fil {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-block: 2px solid var(--encre);
+}
+
+.bande {
+  padding-block: 1rem 1.1rem;
+}
+
+.bande p {
+  font-size: clamp(1.125rem, 2.6vw, 1.375rem);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.bande .qui {
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+.bande .phrase {
+  font-weight: 600;
+}
+
+.bande .bouton {
+  margin-top: 0.75rem;
+}
+
+.attente::after {
+  content: "";
+  animation: points 1.2s steps(1) infinite;
+}
+
+@keyframes points {
+  0% {
+    content: "";
+  }
+  25% {
+    content: ".";
+  }
+  50% {
+    content: "..";
+  }
+  75% {
+    content: "...";
+  }
+}
+
+footer > .colonne {
+  display: grid;
+  gap: 0.75rem;
+  padding-block: 0.9rem max(0.9rem, env(safe-area-inset-bottom));
+}
+
+.saisie {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.consigne {
+  font-weight: 600;
+}
+
+textarea {
+  width: 100%;
+  padding: 0.6rem 0.8rem;
+  border: 2px solid var(--encre);
+  border-radius: 0;
+  background: var(--papier);
+  line-height: 1.35;
+  resize: none;
+}
+
+textarea:focus-visible {
+  outline-offset: 0;
+}
+
+textarea::placeholder {
+  color: #5a5a5a;
+  opacity: 1;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.6rem;
+}
+
+/* Le tir. Le mot s'élargit et l'encre se vide par le bas à mesure qu'on appuie. */
+
+.zone-tir p {
+  margin-top: 0.35rem;
+  font-size: 0.9375rem;
+  text-align: center;
+}
+
+.tir {
+  --appui: 0;
+  display: block;
+  width: 100%;
+  min-height: 4.25rem;
+  border: 2px solid var(--encre);
+  border-radius: 0;
+  background: linear-gradient(to top, var(--papier) calc(var(--appui) * 100%), var(--encre) 0);
+  isolation: isolate;
+  overflow: hidden;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: none;
+}
+
+.tir span {
+  display: block;
+  color: #fff;
+  mix-blend-mode: difference;
+  font-size: 2rem;
+  font-stretch: calc(62% + var(--appui) * 63%);
+  font-weight: 800;
+  line-height: 1;
+}
+
+/* Le dénouement */
+
+.rideau {
+  display: grid;
+  align-items: center;
+  min-height: 100dvh;
+  padding-block: 3rem;
+}
+
+.rideau .colonne {
+  display: grid;
+  gap: 1.75rem;
+}
+
+.rideau h1 {
+  font-size: 1.5rem;
+}
+
+.rideau .mot {
+  font-size: max(2.1rem, calc(clamp(3rem, 12vw, 8.5rem) * var(--taille)));
+  font-stretch: 66%;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 0.98;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.rideau .coupe {
+  max-width: 40rem;
+}
+
+.rideau {
+  position: relative;
+  isolation: isolate;
+}
+
+.rideau::before,
+.rideau::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+
+/* Le tir : la couleur du joueur avale celle de l'adversaire. */
+.rideau.coup {
+  background: var(--adversaire);
+}
+
+.rideau.coup::before {
+  background: var(--joueur);
+  animation: coup 260ms cubic-bezier(0.2, 0.9, 0.2, 1);
+}
+
+@keyframes coup {
+  from {
+    clip-path: inset(100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+/* L'accord : les deux moitiés se fondent. */
+.rideau.melange {
+  background: var(--melange);
+}
+
+.rideau.melange::before {
+  background: linear-gradient(var(--adversaire) 50%, var(--joueur) 50%);
+  opacity: 0;
+  animation: melange 1.8s ease-in-out;
+}
+
+@keyframes melange {
+  from {
+    opacity: 1;
+  }
+}
+
+/* Fin */
+
+dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.6rem 1.5rem;
+  padding: 1.5rem;
+  background: var(--adversaire);
+}
+
+dt {
+  font-weight: 700;
+}
+
+@media (max-width: 30rem) {
+  .bouton {
+    padding-inline: 1rem;
+  }
+
+  dl {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  dd + dt {
+    margin-top: 0.8rem;
+  }
+}
+
+/* Petits écrans en hauteur (clavier ouvert) : on garde l'essentiel. */
+@media (max-height: 34rem) {
+  .entete p,
+  .zone-tir p,
+  .case.petite {
+    display: none;
+  }
+
+  .tir {
+    min-height: 3rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rideau::before,
+  .attente::after {
+    animation: none;
+  }
+
+  .attente::after {
+    content: "...";
+  }
+}

@@ -1,0 +1,12 @@
+node_modules/
+.next/
+next-env.d.ts
+*.tsbuildinfo
+
+# Cles et reglages locaux
+.env
+.env.*
+!.env.example
+
+# Reponses des participants : jamais dans git
+/donnees/

@@ -1,0 +1,48 @@
+import { NextResponse, type NextRequest } from "next/server";
+import { adversaireDe } from "../../../../lib/adversaire/index.ts";
+import * as regles from "../../../../lib/regles.ts";
+import { enReponse, exigerId, vue } from "../../../../lib/session.ts";
+import { avecPartie } from "../../../../lib/stockage.ts";
+import { autre, REPRISE, sujet } from "../../../../lib/sujets.ts";
+import type { Partie } from "../../../../lib/types.ts";
+
+const ACTIONS: Record<string, (p: Partie, corps: Record<string, unknown>, maintenant: number) => void> = {
+  camp: (p, c) => regles.choisirCamp(p, c.camp as "pour" | "contre"),
+  demarrer: (p, _c, t) => regles.demarrer(p, sujet(p.sujetId).discours[autre(p.camp!)].ouverture, t),
+  amorce: (p, c, t) => regles.amorcer(p, c.duree as number, t),
+  tirer: (p, _c, t) => regles.tirer(p, t),
+  signer: (p, _c, t) => regles.signer(p, t),
+  renoncer: (p) => regles.renoncer(p),
+  reprendre: (p, _c, t) => regles.reprendre(p, REPRISE, t),
+  arreter: (p, _c, t) => regles.arreter(p, t),
+};
+
+export async function POST(req: NextRequest) {
+  try {
+    const id = await exigerId();
+    const corps = await req.json();
+
+    if (corps.type === "proposer") {
+      const [copie, phrase] = await avecPartie(id, (p) => {
+        const propre = regles.verifierPhrase(p, String(corps.phrase ?? ""));
+        return [structuredClone(p), propre] as const;
+      });
+      const verdict = await adversaireDe(copie).juger(copie, phrase);
+      const partie = await avecPartie(id, (p, t) => {
+        regles.noterProposition(p, { phrase, ...verdict }, t);
+        return vue(p, t);
+      });
+      return NextResponse.json({ partie });
+    }
+
+    const action = Object.hasOwn(ACTIONS, corps.type) ? ACTIONS[corps.type] : null;
+    if (!action) throw new regles.Refus("saisie", "Action inconnue.");
+    const partie = await avecPartie(id, (p, t) => {
+      action(p, corps, t);
+      return vue(p, t);
+    });
+    return NextResponse.json({ partie });
+  } catch (e) {
+    return enReponse(e);
+  }
+}
