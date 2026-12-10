@@ -61,6 +61,8 @@ export type Issue = {
 
 export type Partie = {
   id: string;
+  /** Monte d'un cran à chaque enregistrement. */
+  rang: number;
   creeLe: number;
   garderTexte: boolean;
   /** Nom de l'oiseau du joueur : Jacquot l'appelle comme ça. */

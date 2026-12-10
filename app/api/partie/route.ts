@@ -2,8 +2,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { ADVERSAIRE } from "../../../lib/adversaire/index.ts";
 import { DUREE_DEBAT, nouvellePartie, Refus, TRANCHES } from "../../../lib/regles.ts";
 import { PLUMAGES, type ClePlumage } from "../../../composants/dessin/plumages.ts";
-import { enReponse, enTest, idDePartie, oublierId, ouvrirTest, poserId, vue } from "../../../lib/session.ts";
-import { avecPartie, creer, etat, prendrePlace, retirer } from "../../../lib/stockage.ts";
+import { enReponse, enTest, idDePartie, jouer, oublierId, ouvrirTest, poserId, vue } from "../../../lib/session.ts";
+import { creer, etat, prendrePlace, retirer } from "../../../lib/stockage.ts";
 import { tirerAuSort } from "../../../lib/sujets.ts";
 import type { Reglages } from "../../../lib/types.ts";
 
@@ -20,7 +20,7 @@ export async function GET(req: NextRequest) {
   if (test) await ouvrirTest();
   const id = await idDePartie();
   const ou = id ? await etat(id) : "absente";
-  const partie = id && ou === "presente" ? await avecPartie(id, vue) : null;
+  const partie = id && ou === "presente" ? await jouer(id, vue) : null;
   return NextResponse.json({ partie, retiree: ou === "retiree", reglages: { ...REGLAGES, rejouer: test || (await enTest()) } });
 }
 

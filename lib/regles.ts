@@ -30,6 +30,7 @@ export function nouvellePartie(
 ): Partie {
   return {
     ...base,
+    rang: 0,
     camp: null,
     etape: "camp",
     manche: 0,

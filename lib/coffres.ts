@@ -7,7 +7,8 @@ import type { Partie, PartieRetiree } from "./types.ts";
 export type Fiche = Partie | PartieRetiree;
 
 export type Coffre = {
-  lire(id: string): Promise<Fiche | null>;
+  /** `rangMin` : le navigateur sait que la partie en est au moins là. */
+  lire(id: string, rangMin: number): Promise<Fiche | null>;
   ecrire(fiche: Fiche): Promise<void>;
   toutes(): Promise<Fiche[]>;
   /** Compte une partie de plus aujourd'hui, et dit combien il y en a. */
@@ -83,8 +84,17 @@ export function redis(adresse: string, jeton: string): Coffre {
 export function cacheDeVercel(): Coffre {
   // L'empreinte par défaut tient sur 32 bits : deux joueurs pourraient partager une partie.
   const cache = getCache({ keyHashFunction: (k) => k });
+  const lire = async (id: string) => ((await cache.get(cle(id))) as Fiche | null | undefined) ?? null;
   return {
-    lire: async (id) => ((await cache.get(cle(id))) as Fiche | null | undefined) ?? null,
+    // Ce que les autres serveurs ont écrit arrive avec un peu de retard : on l'attend.
+    async lire(id, rangMin) {
+      let fiche = await lire(id);
+      for (let essai = 0; essai < 12 && (!fiche || ("rang" in fiche && fiche.rang < rangMin)); essai++) {
+        await new Promise((fini) => setTimeout(fini, 200));
+        fiche = await lire(id);
+      }
+      return fiche;
+    },
     ecrire: (fiche) => cache.set(cle(fiche.id), fiche, { ttl: JOUR / 4 }),
     toutes: async () => [],
     async compter() {

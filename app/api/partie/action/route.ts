@@ -1,8 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { adversaireDe } from "../../../../lib/adversaire/index.ts";
 import * as regles from "../../../../lib/regles.ts";
-import { enReponse, exigerId, vue } from "../../../../lib/session.ts";
-import { avecPartie } from "../../../../lib/stockage.ts";
+import { enReponse, exigerId, jouer, vue } from "../../../../lib/session.ts";
 import { autre, REPRISE, sujet } from "../../../../lib/sujets.ts";
 import type { Partie } from "../../../../lib/types.ts";
 
@@ -25,12 +24,12 @@ export async function POST(req: NextRequest) {
     const corps = await req.json();
 
     if (corps.type === "proposer") {
-      const [copie, phrase] = await avecPartie(id, (p) => {
+      const [copie, phrase] = await jouer(id, (p) => {
         const propre = regles.verifierPhrase(p, String(corps.phrase ?? ""));
         return [structuredClone(p), propre] as const;
       });
       const verdict = await adversaireDe(copie).juger(copie, phrase);
-      const partie = await avecPartie(id, (p, t) => {
+      const partie = await jouer(id, (p, t) => {
         regles.noterProposition(p, { phrase, ...verdict }, t);
         return vue(p, t);
       });
@@ -39,7 +38,7 @@ export async function POST(req: NextRequest) {
 
     const action = Object.hasOwn(ACTIONS, corps.type) ? ACTIONS[corps.type] : null;
     if (!action) throw new regles.Refus("saisie", "Action inconnue.");
-    const partie = await avecPartie(id, (p, t) => {
+    const partie = await jouer(id, (p, t) => {
       action(p, corps, t);
       return vue(p, t);
     });

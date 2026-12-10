@@ -47,10 +47,11 @@ export function creer(p: Partie) {
 }
 
 /** Lit une partie, la met à l'heure, applique `faire`, puis l'enregistre. */
-export function avecPartie<T>(id: string, faire: (p: Partie, maintenant: number) => T): Promise<T> {
+export function avecPartie<T>(id: string, rangMin: number, faire: (p: Partie, maintenant: number) => T): Promise<T> {
   return seul(id, async () => {
-    const p = await coffre.lire(id);
+    const p = await coffre.lire(id, rangMin);
     if (!p || "retiree" in p) throw new Refus("absente", "Cette partie n'existe plus.");
+    p.rang += 1;
     const maintenant = Date.now();
     avancer(p, maintenant);
     const resultat = faire(p, maintenant);
@@ -62,7 +63,7 @@ export function avecPartie<T>(id: string, faire: (p: Partie, maintenant: number)
 
 export async function etat(id: string): Promise<"absente" | "retiree" | "presente"> {
   return aTourDeRole(id, async () => {
-    const p = await coffre.lire(id);
+    const p = await coffre.lire(id, 0);
     if (!p) return "absente";
     return "retiree" in p ? "retiree" : "presente";
   });

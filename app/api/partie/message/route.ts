@@ -2,8 +2,9 @@ import type { NextRequest } from "next/server";
 import { adversaireDe } from "../../../../lib/adversaire/index.ts";
 import { lireHumeur } from "../../../../lib/humeur.ts";
 import * as regles from "../../../../lib/regles.ts";
-import { enReponse, exigerId } from "../../../../lib/session.ts";
+import { enReponse, exigerId, jouer } from "../../../../lib/session.ts";
 import { avecPartie } from "../../../../lib/stockage.ts";
+import type { Partie } from "../../../../lib/types.ts";
 
 // Une seule réponse à la fois par partie : deux appels simultanés coûteraient deux fois.
 const partage = globalThis as typeof globalThis & { dmEnCours?: Map<string, number> };
@@ -13,7 +14,7 @@ const EXPIRE = 60_000;
 export async function POST(req: NextRequest) {
   let id: string;
   let verrou = false;
-  let copie;
+  let copie: Partie;
   try {
     id = await exigerId();
     const corps = await req.json();
@@ -22,15 +23,19 @@ export async function POST(req: NextRequest) {
     }
     enCours.set(id, Date.now());
     verrou = true;
-    copie = await avecPartie(id, (p, t) => {
-      // Une relance redemande la réponse à un message déjà enregistré.
-      if (corps.relance === true) {
-        if (p.etape !== "debat" || !regles.attendReponse(p)) throw new regles.Refus("etape", "Rien à relancer.");
-      } else {
-        regles.messageJoueur(p, String(corps.texte ?? ""), corps.voix === true, t);
-      }
-      return structuredClone(p);
-    });
+    copie = await jouer(
+      id,
+      (p, t) => {
+        // Une relance redemande la réponse à un message déjà enregistré.
+        if (corps.relance === true) {
+          if (p.etape !== "debat" || !regles.attendReponse(p)) throw new regles.Refus("etape", "Rien à relancer.");
+        } else {
+          regles.messageJoueur(p, String(corps.texte ?? ""), corps.voix === true, t);
+        }
+        return structuredClone(p);
+      },
+      1,
+    );
   } catch (e) {
     if (verrou) enCours.delete(id!);
     return enReponse(e);
@@ -47,7 +52,7 @@ export async function POST(req: NextRequest) {
     fini = true;
     enCours.delete(id);
     const dit = lireHumeur(texte);
-    if (dit.texte.trim()) await avecPartie(id, (p, t) => regles.messageAdversaire(p, dit.texte.trim(), t, coupe, dit.humeur));
+    if (dit.texte.trim()) await avecPartie(id, copie.rang, (p, t) => regles.messageAdversaire(p, dit.texte.trim(), t, coupe, dit.humeur));
   }
 
   // En cas de panne, rien n'est gardé : le message du joueur attend une relance.
