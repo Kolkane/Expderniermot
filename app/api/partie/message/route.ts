@@ -5,9 +5,6 @@ import * as regles from "../../../../lib/regles.ts";
 import { enReponse, exigerId } from "../../../../lib/session.ts";
 import { avecPartie } from "../../../../lib/stockage.ts";
 
-// Pas de maxDuration ici : Vercel mettrait cette route sur un serveur à part, qui ne verrait
-// pas les parties quand aucune base n'est branchée.
-
 // Une seule réponse à la fois par partie : deux appels simultanés coûteraient deux fois.
 const partage = globalThis as typeof globalThis & { dmEnCours?: Map<string, number> };
 const enCours = (partage.dmEnCours ??= new Map());

@@ -39,7 +39,7 @@ Pour lire les résultats en ligne, copier les deux variables de la base dans `.e
 - `lib/regles.ts` : les règles de la partie. Le serveur fait foi, le navigateur affiche.
 - `lib/sujets.ts` : les six sujets.
 - `lib/adversaire/consignes.ts` : ce que l'IA reçoit comme instructions.
-- `lib/stockage.ts` : où vivent les parties. Une base Redis si elle est branchée, sinon un fichier par partie dans `donnees/parties/`, jamais dans git.
+- `lib/stockage.ts` et `lib/coffres.ts` : où vivent les parties. Une base Redis si elle est branchée ; sinon, sur Vercel, un cache qui oublie tout après quelques heures ; sinon, un fichier par partie dans `donnees/parties/`, jamais dans git.
 - `composants/` : les écrans.
 - `composants/dessin/` : les oiseaux et le décor, dessinés en code. `/atelier` les montre tous (en développement seulement).
 - `composants/dessin/plumages.ts` : les neuf oiseaux de fin, leurs couleurs et leurs textes.
